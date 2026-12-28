@@ -1,0 +1,13 @@
+# On the web page: New pipeline, tab YAML. Without the server: ecu-smoke pipeline
+description: Smoke tests first. All tests only when they have passed.
+stages:
+  - name: Smoke
+    steps:
+      - suite.run: smoke
+  - name: All tests
+    steps:
+      - suite.run: full
+  - name: Switch off
+    when: always
+    steps:
+      - power.off

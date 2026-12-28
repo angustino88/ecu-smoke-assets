@@ -7,6 +7,7 @@ Tests, project data and bench files for `ecu-smoke-platform`.
 | `platform/` | The 47 tests that all projects share: BASE, COM, FM (Failure Management) and DIAG |
 | `projects/demo/` | Complete example that runs on the simulated ECU |
 | `projects/template/` | Start of a new project |
+| `projects/demo/pipelines/` | Example of a pipeline, to paste into the web page |
 | `benches/` | `simulation.yaml` needs no hardware, `example.yaml` shows a real bench |
 | `docs/test-specification.md` | All tests in words. Generated from the test files |
 | `tools/check_defects.py` | Breaks the simulated ECU in 22 ways and checks that the tests find it |
@@ -21,6 +22,10 @@ Tests, project data and bench files for `ecu-smoke-platform`.
 
 Platform tests stay the same for all projects. To change one, copy it under an own ID and add the
 platform test to `skip` with the reason.
+
+Tests, values, lists and pipelines can also be written on the web page of the server. What people save there counts
+instead of the values and lists in `project.yaml`. Buses, `writable`, `commands`, `flash` and the bench files stay here,
+because a second person has to review them.
 
 ## Change a platform test
 
