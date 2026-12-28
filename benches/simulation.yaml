@@ -1,0 +1,17 @@
+# Needs no hardware. The power supply and the relay module are simulated, but their real drivers run.
+bench: simulation
+title: Simulated bench
+simulation: demo
+buses:
+  body: {interface: virtual, channel: demo}
+devices:
+  trace32: {driver: simulated-debugger}
+  dp832: {driver: scpi-power, profile: rigol-dp832, address: simulated}
+  relays:
+    driver: serial-relay
+    port: simulated
+    lines:
+      CANH_CANL_SHORT: {activate: A0 01 01 A2, release: A0 01 00 A1}
+      WAKEUP: {activate: A0 02 01 A3, release: A0 02 00 A2}
+rails:
+  KL30: {device: dp832, channel: 1, voltage: 13.5, current: 3.0, min_voltage: 6, max_voltage: 16}

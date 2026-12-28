@@ -1,0 +1,174 @@
+# Project data of the simulated ECU. Copy projects/template for a real one.
+project: demo
+title: Demo body controller
+platform_tests: 1.0.0
+build: {sw_version: 1.4.2}
+
+buses:
+  body:
+    database: can/demo.dbc
+    node: BCM
+    protection:
+      BodyStatus: {data_id: 0x0123, counter: BodyStatus_Counter, checksum: BodyStatus_CRC}
+      VehicleSpeed: {data_id: 0x0456, counter: VehicleSpeed_Counter, checksum: VehicleSpeed_CRC}
+    network_management: [NM_Gateway]
+
+uds:
+  bus: body
+  request_id: 0x7A0
+  response_id: 0x7A8
+  functional_id: 0x7DF
+  keep_alive: 300ms
+  security: {python: "diag/key.py:key"}
+
+values:
+  # BASE
+  start_message: BodyStatus
+  start_time: 800ms
+  tolerance: 200ms          # for the PC, the CAN interface and the debugger
+  supply_rail: KL30
+  current_min: 0.05
+  current_max: 2.5
+  version_did: 0xF195
+  reset_counter: Reset_Counter
+  run_time: 1s
+  power_cycles: 3
+  # COM
+  cycle_tolerance: 0.1
+  short_line: CANH_CANL_SHORT
+  bus_off_short: 50ms
+  bus_off_long: 300ms
+  bus_off_until_long: 500ms
+  sleep_time: 500ms
+  sleep_current_max: 0.01
+  wake_time: 300ms
+  wake_line: WAKEUP
+  # FM
+  settle_time: 800ms
+  allowed_dtcs: []
+  # DIAG
+  session_did: 0xF186
+  session_timeout: 1s
+  unknown_did: 0xFEED
+  unknown_service: BA 00
+  security_level: 1
+  key_attempts: 3
+  key_delay: 1s
+  protected_did: 0x0110
+  recording:
+    dtc: 0x9B0111
+    debounce: 100ms
+    inject: [{t32.write: {variable: Test_Lamp_Left, value: 0}}]
+
+lists:
+  messages_sent: {from_bus: body, direction: sent}
+  protected_sent: {from_bus: body, direction: sent, protected: true}
+
+  signals_received:
+    - name: Speed
+      message: VehicleSpeed
+      signal: Speed
+      value: 87.5
+      variable: Vehicle_Speed
+      expected: 87.5
+      timeout: 200ms
+      first_timeout: 600ms
+      substitute: 0
+      invalid_raw: 0xFFFF
+      invalid_result: 0
+      timeout_dtc: 0xC10000
+    - name: LockReq
+      message: BodyCmd
+      signal: LockReq
+      value: 2
+      variable: Lock_Request
+      expected: 2
+      timeout: 250ms
+      substitute: 0
+
+  signals_sent:
+    - name: DoorState
+      override: Door_State
+      value: 3
+      message: BodyStatus
+      signal: DoorState
+      expected: 3
+
+  protected_received:
+    - name: VehicleSpeed
+      message: VehicleSpeed
+      signal: Speed
+      value: 50
+      variable: Vehicle_Speed
+      expected: 50
+      timeout: 200ms
+      substitute: 0
+
+  faults:
+    - name: LockMotorOvercurrent
+      dtc: 0x9A0113
+      smoke: true
+      inject: [{t32.write: {variable: Test_Motor_Current, value: 25}}]
+      remove: [{t32.write: {variable: Test_Motor_Current, value: 2}}]
+      debounce: 300ms
+      confirm: 2
+      heal: 3
+      age: 2
+      conditions_off: [{power.set: {rail: KL30, voltage: 8}}]
+      conditions_on: [{power.set: {rail: KL30, voltage: 13.5}}]
+      reaction: {variable: Motor_Off, active: 1, normal: 0}
+      freeze_frame:
+        - {did: 0x0101, length: 2, equals: 00 19}
+        - {did: 0x0102, length: 2, min: 12, max: 15}
+    - name: LeftLampOpen
+      dtc: 0x9B0111
+      inject: [{t32.write: {variable: Test_Lamp_Left, value: 0}}]
+      remove: [{t32.write: {variable: Test_Lamp_Left, value: 1}}]
+      debounce: 100ms
+      confirm: 1
+      heal: 2
+      age: 2
+    - name: SpeedMessageMissing
+      dtc: 0xC10000
+      # Without the wait, the message can stop before its first reception. Then the longer first
+      # timeout counts.
+      inject: [{wait: 100ms}, {can.message: {message: VehicleSpeed, action: stop}}]
+      remove: [{can.message: {message: VehicleSpeed, action: start}}]
+      debounce: 250ms       # 200 ms timeout and 50 ms debouncing
+      confirm: 1
+
+  displacement:
+    - name: MotorReplacesLamp
+      fill:
+        - t32.write: {variable: Test_Lamp_Left, value: 0}
+        - t32.write: {variable: Test_Lamp_Right, value: 0}
+        - t32.write: {variable: Test_Lamp_Rear, value: 0}
+      replaced: 0x9B0311
+      dtc: 0x9A0113
+      inject: [{t32.write: {variable: Test_Motor_Current, value: 25}}]
+      debounce: 300ms
+      confirm: 2
+
+  identifiers:
+    - {name: Software version, did: 0xF195, length: 5}
+    - {name: VIN, did: 0xF190, length: 17}
+    - {name: Coding, did: 0x0110, length: 2}
+    - {name: Motor current, did: 0x0101, length: 2}
+  writable_identifiers:
+    - {name: Coding, did: 0x0110, data: 00 2A, level: 1}
+  routines:
+    - {name: Self test, routine: 0x0203, data: "", result: "00"}
+  requests_not_in_default:
+    - {name: Security access, request: 27 01}
+    - {name: Self test, request: 31 01 02 03}
+    - {name: DTC recording, request: 85 02}
+  timed_requests:
+    - {name: Read version, request: 22 F1 95, max_time: 60ms}
+    - {name: Self test, request: 31 01 02 03, max_time: 60ms}
+  outputs:
+    - {name: Low beam, did: 0x0301, data_on: "01", variable: Low_Beam, value_on: 1, value_normal: 0}
+
+writable:
+  variables: [Test_*, Door_State]
+  identifiers: [0x0110, 0x0301]
+  routines: [0x0203]

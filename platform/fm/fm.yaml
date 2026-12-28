@@ -1,0 +1,190 @@
+# The list `faults` of the project has one row for each fault. Needed in every row: name, dtc and
+# inject. A test whose other fields are missing is shown as "not set up" for this fault.
+tests:
+  - id: FM-001
+    title: No unexpected DTC is active after start
+    level: smoke
+    objective: Finds faults of the software or of the bench before they hide others.
+    data: {settle_time: Until all monitors have run, allowed_dtcs: DTCs that the bench always causes}
+    steps:
+      - uds.clear_dtc:
+      - use: ecu.start
+      - wait: "${settle_time}"
+      - uds.no_dtc: {allowed: "${allowed_dtcs}"}
+
+  - id: FM-002
+    title: A fault sets its DTC after the debounce time, and confirms it after the defined cycles
+    smoke_if: smoke
+    objective: The main function of every monitor.
+    references: ["AUTOSAR DEM: DemDebounceTimeFailedThreshold, DemEventConfirmationThreshold"]
+    for_each: faults
+    data: {faults: "also debounce, confirm"}
+    steps:
+      - use: fault.confirm
+
+  - id: FM-003
+    title: A fault shorter than the debounce time sets no DTC
+    objective: A short disturbance must not bring a car to the workshop.
+    references: ["AUTOSAR DEM: DemDebounceTimeFailedThreshold"]
+    for_each: faults
+    data: {faults: "also remove, debounce"}
+    steps:
+      - uds.clear_dtc:
+      - use: fault.make
+      - wait: ${row.debounce} * 0.5
+      - use: fault.remove
+      - uds.dtc:
+          {dtc: "${row.dtc}", not_set: [test_failed, failed_this_cycle, confirmed],
+           holds: "${row.debounce} + ${tolerance}"}
+
+  - id: FM-004
+    title: When the fault is gone, "test failed" clears and "confirmed" stays
+    objective: The workshop must still see a fault that comes and goes.
+    for_each: faults
+    data: {faults: "also remove, debounce, confirm"}
+    steps:
+      - use: fault.confirm
+      - use: fault.remove
+      - uds.dtc:
+          {dtc: "${row.dtc}", set: [confirmed], not_set: [test_failed],
+           within: "${row.debounce} + ${tolerance}"}
+
+  - id: FM-005
+    title: A confirmed DTC survives a power cycle
+    objective: Checks that the fault memory is kept without power.
+    for_each: faults
+    data: {faults: "also remove, debounce, confirm"}
+    steps:
+      - use: fault.confirm
+      - use: fault.remove
+      - use: ecu.start
+      - uds.dtc: {dtc: "${row.dtc}", set: [confirmed]}
+
+  - id: FM-006
+    title: The freeze frame holds the correct data
+    objective: The workshop needs the conditions in which the fault has happened.
+    for_each: faults
+    data: {faults: "also debounce, confirm, freeze_frame: did, length and equals, min or max"}
+    steps:
+      - use: fault.confirm
+      - uds.freeze_frame: {dtc: "${row.dtc}", values: "${row.freeze_frame}"}
+
+  - id: FM-007
+    title: The fault reaction starts and ends correctly
+    objective: The safe state must come with the fault, and the function must return after it.
+    for_each: faults
+    data: {faults: "also remove, debounce, reaction: variable, active, normal"}
+    steps:
+      - t32.expect: {variable: "${row.reaction.variable}", equals: "${row.reaction.normal}"}
+      - use: fault.make
+      - t32.expect:
+          {variable: "${row.reaction.variable}", equals: "${row.reaction.active}",
+           within: "${row.debounce} + ${tolerance}"}
+      - use: fault.remove
+      - t32.expect:
+          {variable: "${row.reaction.variable}", equals: "${row.reaction.normal}",
+           within: "${row.debounce} + ${tolerance}"}
+
+  - id: FM-008
+    title: A monitor stays quiet when its conditions are not met
+    objective: Low voltage, for example, must not cause faults of other parts.
+    references: ["AUTOSAR DEM: enable conditions"]
+    for_each: faults
+    data: {faults: "also debounce, conditions_off, conditions_on"}
+    steps:
+      - uds.clear_dtc:
+      - group: {title: Conditions of the monitor are not met, steps: "${row.conditions_off}"}
+      - use: fault.make
+      - uds.dtc:
+          {dtc: "${row.dtc}", not_set: [test_failed, confirmed], holds: "${row.debounce} * 2"}
+      - group: {title: Conditions of the monitor are met, steps: "${row.conditions_on}"}
+      - uds.dtc: {dtc: "${row.dtc}", set: [test_failed], within: "${row.debounce} + ${tolerance}"}
+
+  - id: FM-009
+    title: Clearing removes the DTC, and it returns only if the fault is still there
+    smoke_if: smoke
+    objective: The workshop checks a repair in this way.
+    for_each: faults
+    data: {faults: "also remove, debounce, confirm"}
+    steps:
+      - use: fault.confirm
+      - uds.clear_dtc:
+      - uds.dtc: {dtc: "${row.dtc}", set: [test_failed], within: "${row.debounce} + ${tolerance}"}
+      - use: fault.remove
+      - uds.dtc:
+          {dtc: "${row.dtc}", not_set: [test_failed], within: "${row.debounce} + ${tolerance}"}
+      - uds.clear_dtc:
+      - uds.dtc:
+          {dtc: "${row.dtc}", not_set: [test_failed, confirmed, failed_since_clear],
+           holds: "${row.debounce} + ${tolerance}"}
+
+  - id: FM-010
+    title: A DTC ages out after the defined number of cycles, counted from when it has healed
+    objective: An old fault that never came back must leave the memory.
+    references: ["AUTOSAR DEM: DemAgingCycleCounterThreshold"]
+    for_each: faults
+    data: {faults: "also remove, debounce, confirm, heal, age"}
+    timeout: 60min
+    steps:
+      - use: fault.confirm
+      - use: fault.remove
+      - repeat: {times: "${row.heal}", steps: [{use: cycle.without_fault}]}
+      - repeat: {times: "${row.age}", steps: [{use: cycle.without_fault}]}
+      - uds.dtc: {dtc: "${row.dtc}", set: [confirmed]}
+      - use: cycle.without_fault
+      - uds.dtc: {dtc: "${row.dtc}", not_set: [confirmed]}
+
+  - id: FM-011
+    title: The warning request switches off after the defined number of cycles without the fault
+    objective: The warning lamp must go out by itself.
+    references: ["AUTOSAR DEM: DemIndicatorHealingCycleCounterThreshold"]
+    for_each: faults
+    data: {faults: "also remove, debounce, confirm, heal"}
+    timeout: 30min
+    steps:
+      - use: fault.confirm
+      - uds.dtc: {dtc: "${row.dtc}", set: [warning]}
+      - use: fault.remove
+      - repeat: {times: "${row.heal}", steps: [{use: cycle.without_fault}]}
+      - uds.dtc: {dtc: "${row.dtc}", set: [warning]}
+      - use: cycle.without_fault
+      - uds.dtc: {dtc: "${row.dtc}", set: [confirmed], not_set: [warning]}
+
+  - id: FM-012
+    title: When the fault memory is full, a more important fault replaces a less important one
+    objective: The most important faults must be in the memory.
+    references: ["AUTOSAR DEM: DemEventDisplacementStrategy"]
+    for_each: displacement
+    data: {displacement: "fill, inject, dtc, debounce, confirm, replaced"}
+    steps:
+      - uds.clear_dtc:
+      - group: {title: Fill the fault memory, steps: "${row.fill}"}
+      - uds.dtc: {dtc: "${row.replaced}", set: [confirmed], within: "${tolerance}"}
+      - repeat:
+          times: ${row.confirm} - 1
+          steps:
+            - use: fault.make
+            - uds.dtc:
+                {dtc: "${row.dtc}", set: [test_failed], within: "${row.debounce} + ${tolerance}"}
+            - use: ecu.start
+      - use: fault.make
+      - uds.dtc: {dtc: "${row.dtc}", set: [confirmed], within: "${row.debounce} + ${tolerance}"}
+      - uds.dtc: {dtc: "${row.replaced}", not_set: [confirmed]}
+
+  - id: FM-013
+    title: A new cycle sets the "not completed this cycle" bit until the monitor has run
+    objective: The bit tells the workshop whether "no fault" was really tested.
+    for_each: faults
+    data: {faults: "also debounce, conditions_off, conditions_on"}
+    steps:
+      - uds.dtc:
+          {dtc: "${row.dtc}", not_set: [not_completed_this_cycle],
+           within: "${row.debounce} + ${tolerance}"}
+      - power.cycle:
+      - group: {title: Conditions of the monitor are not met, steps: "${row.conditions_off}"}
+      - can.expect: {message: "${start_message}", within: "${start_time}", since: power_on}
+      - uds.dtc: {dtc: "${row.dtc}", set: [not_completed_this_cycle], holds: "${row.debounce} * 2"}
+      - group: {title: Conditions of the monitor are met, steps: "${row.conditions_on}"}
+      - uds.dtc:
+          {dtc: "${row.dtc}", not_set: [not_completed_this_cycle],
+           within: "${row.debounce} + ${tolerance}"}

@@ -1,0 +1,28 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/ecu-smoke-platform
+          # A token that can read the other repository. Not needed if it is public.
+          token: ${{ secrets.PLATFORM_READ_TOKEN || github.token }}
+          path: .framework
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install ./.framework/framework
+      - run: ecu-smoke spec -t platform | diff - docs/test-specification.md
+      - run: ecu-smoke run -t platform -p projects/demo/project.yaml -b benches/simulation.yaml -o results
+      - run: python tools/check_defects.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report
+          path: results

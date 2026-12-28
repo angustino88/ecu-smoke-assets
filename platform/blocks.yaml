@@ -1,0 +1,53 @@
+blocks:
+  ecu.start:
+    description: Switch the ECU off and on, and wait until it communicates
+    steps:
+      - can.restbus: start
+      - power.cycle:
+      - can.expect: {message: "${start_message}", within: "${start_time}", since: power_on}
+
+  uds.unlocked:
+    description: Unlock security level ${input.level}
+    inputs: {level: null}
+    steps:
+      - uds.session: extended
+      - uds.unlock: "${input.level}"
+
+  fault.make:
+    description: Make the fault
+    steps:
+      - group: {title: Fault on, steps: "${row.inject}"}
+
+  fault.remove:
+    description: Remove the fault
+    steps:
+      - group: {title: Fault off, steps: "${row.remove}"}
+
+  fault.confirm:
+    description: Make the fault in as many cycles as it needs to be confirmed
+    steps:
+      - uds.clear_dtc:
+      - repeat:
+          times: ${row.confirm} - 1
+          steps:
+            - use: fault.make
+            - uds.dtc:
+                dtc: "${row.dtc}"
+                set: [test_failed]
+                not_set: [confirmed]
+                within: "${row.debounce} + ${tolerance}"
+            - use: ecu.start
+      - use: fault.make
+      - uds.dtc:
+          dtc: "${row.dtc}"
+          set: [test_failed, confirmed]
+          within: "${row.debounce} + ${tolerance}"
+
+  cycle.without_fault:
+    description: One cycle in which the monitor runs and finds no fault
+    steps:
+      - use: ecu.start
+      - uds.dtc:
+          dtc: "${row.dtc}"
+          not_set: [test_failed, not_completed_this_cycle]
+          within: "${row.debounce} + ${tolerance}"

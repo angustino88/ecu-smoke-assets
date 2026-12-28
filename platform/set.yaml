@@ -1,0 +1,10 @@
+name: Platform tests
+version: 1.0.0
+components:
+  BASE: Start and stability
+  COM: Communication
+  FM: Failure Management
+  DIAG: Diagnostic
+gate: BASE
+before_each:
+  - use: ecu.start

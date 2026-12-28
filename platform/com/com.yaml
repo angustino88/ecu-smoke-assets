@@ -1,0 +1,185 @@
+tests:
+  - id: COM-001
+    title: A sent message is on the bus with the correct cycle time and length
+    level: smoke
+    objective: Other ECUs detect a timeout when a message comes too late.
+    references: ["AUTOSAR COM: ComTxModeTimePeriod"]
+    for_each: messages_sent
+    data: {messages_sent: Taken from the CAN database, cycle_tolerance: "Allowed difference, 0.1 is 10 %"}
+    steps:
+      - can.cycle:
+          {bus: "${row.bus}", message: "${row.message}", cycle: "${row.cycle}",
+           tolerance: "${cycle_tolerance}"}
+
+  - id: COM-002
+    title: A received signal reaches its software variable with the correct value
+    level: smoke
+    objective: Checks scaling, byte order and the mapping from signal to variable.
+    for_each: signals_received
+    data: {signals_received: "message, signal, value, variable, expected"}
+    steps:
+      - can.signal: {message: "${row.message}", signal: "${row.signal}", value: "${row.value}"}
+      - t32.expect:
+          {variable: "${row.variable}", equals: "${row.expected}", tolerance: 0.01,
+           within: "${tolerance}"}
+
+  - id: COM-003
+    title: A software value appears in the sent signal
+    level: smoke
+    objective: Checks the way from the software to the bus.
+    for_each: signals_sent
+    data: {signals_sent: "override, value, message, signal, expected"}
+    steps:
+      - t32.write: {variable: "${row.override}", value: "${row.value}"}
+      - can.expect:
+          {message: "${row.message}", signal: "${row.signal}", equals: "${row.expected}",
+           tolerance: 0.01, within: "${tolerance}"}
+
+  - id: COM-004
+    title: Counter and checksum of a sent message are correct
+    level: smoke
+    objective: A receiver rejects a protected message with an error in one of them.
+    references: ["AUTOSAR E2E protocol"]
+    for_each: protected_sent
+    data: {protected_sent: Taken from the CAN database and `protection` of the project}
+    steps:
+      - can.protection: {bus: "${row.bus}", message: "${row.message}", frames: 40}
+
+  - id: COM-005
+    title: A missing message is detected after its timeout, and the substitute value is used
+    objective: The software must not go on with an old value.
+    references: ["AUTOSAR COM: ComTimeout, ComRxDataTimeoutAction"]
+    for_each: signals_received
+    data: {signals_received: "also timeout, substitute"}
+    steps:
+      - can.signal: {message: "${row.message}", signal: "${row.signal}", value: "${row.value}"}
+      - t32.expect:
+          {variable: "${row.variable}", equals: "${row.expected}", tolerance: 0.01,
+           within: "${tolerance}"}
+      - can.message: {message: "${row.message}", action: stop}
+      - t32.expect:
+          {variable: "${row.variable}", equals: "${row.expected}", tolerance: 0.01,
+           holds: "${row.timeout} * 0.5"}
+      - t32.expect:
+          {variable: "${row.variable}", equals: "${row.substitute}", tolerance: 0.01,
+           within: "${row.timeout} + ${tolerance}"}
+
+  - id: COM-006
+    title: Reception recovers when the message returns
+    objective: A short interruption must not need a restart.
+    for_each: signals_received
+    data: {signals_received: "also timeout, substitute"}
+    steps:
+      - can.signal: {message: "${row.message}", signal: "${row.signal}", value: "${row.value}"}
+      - can.message: {message: "${row.message}", action: stop}
+      - t32.expect:
+          {variable: "${row.variable}", equals: "${row.substitute}", tolerance: 0.01,
+           within: "${row.timeout} + ${tolerance}"}
+      - can.message: {message: "${row.message}", action: start}
+      - t32.expect:
+          {variable: "${row.variable}", equals: "${row.expected}", tolerance: 0.01,
+           within: "${tolerance}"}
+
+  - id: COM-007
+    title: A message with a wrong counter, checksum or length is rejected
+    objective: A wrong message counts as missing, so the substitute value must follow.
+    references: ["AUTOSAR E2E protocol", "AUTOSAR COM: ComTimeout"]
+    for_each: protected_received
+    data: {protected_received: "message, signal, value, variable, expected, timeout, substitute"}
+    steps:
+      - can.signal: {message: "${row.message}", signal: "${row.signal}", value: "${row.value}"}
+      - use: {block: com.reject, error: checksum}
+      - use: {block: com.reject, error: counter}
+      - use: {block: com.reject, error: length}
+
+  - id: COM-008
+    title: After bus-off, the ECU sends again after the short waiting time, then after the long one
+    objective: One ECU with a fault must not block the bus, and it must come back by itself.
+    precondition: The relay for the short circuit is approved for this bench.
+    references: ["AUTOSAR CanSM: CanSMBorTimeL1, CanSMBorTimeL2, CanSMBorCounterL1ToL2"]
+    data:
+      short_line: Relay between CAN high and CAN low
+      bus_off_short: First waiting time
+      bus_off_long: Waiting time after several tries
+      bus_off_until_long: How long the short circuit must last until the long time is used
+    steps:
+      - io.set: {line: "${short_line}", active: true}
+      - can.silent: {within: 50ms, holds: "${bus_off_short}"}
+      - io.set: {line: "${short_line}", active: false}
+      - can.restart:
+      - can.expect: {message: "${start_message}", within: "${bus_off_short} + ${tolerance}"}
+      - io.set: {line: "${short_line}", active: true}
+      - wait: "${bus_off_until_long}"
+      - io.set: {line: "${short_line}", active: false}
+      - can.restart:
+      - can.expect: {message: "${start_message}", within: "${bus_off_long} + ${tolerance}"}
+
+  - id: COM-009
+    title: The ECU goes to sleep and wakes up by bus and by wake-up line
+    objective: An ECU that stays awake empties the battery.
+    references: ["AUTOSAR CanNm: CanNmTimeoutTime, CanNmWaitBusSleepTime"]
+    data:
+      sleep_time: Time from the last network message until sleep
+      sleep_current_max: A
+      wake_time: Time until the first message
+      wake_line: Line of the bench. Without one, copy this test and leave out the last steps
+    steps:
+      - can.restbus: stop
+      - can.silent: {within: "${sleep_time} + ${tolerance}", holds: 500ms}
+      - power.expect: {rail: "${supply_rail}", quantity: current, max: "${sleep_current_max}", within: 1s}
+      - can.restbus: start
+      - can.expect: {message: "${start_message}", within: "${wake_time}"}
+      - can.restbus: stop
+      - can.silent: {within: "${sleep_time} + ${tolerance}", holds: 500ms}
+      - io.set: {line: "${wake_line}", active: true}
+      - can.expect: {message: "${start_message}", within: "${wake_time}"}
+    teardown:
+      - can.restbus: start
+
+  - id: COM-010
+    title: A signal with its "invalid" value is replaced or reported
+    objective: The sender says that it has no valid value, so the software must not use it.
+    references: ["AUTOSAR COM: ComSignalDataInvalidValue, ComDataInvalidAction"]
+    for_each: signals_received
+    data: {signals_received: "also invalid_raw, invalid_result"}
+    steps:
+      - can.signal: {message: "${row.message}", signal: "${row.signal}", value: "${row.value}"}
+      - t32.expect:
+          {variable: "${row.variable}", equals: "${row.expected}", tolerance: 0.01,
+           within: "${tolerance}"}
+      - can.signal:
+          {message: "${row.message}", signal: "${row.signal}", value: "${row.invalid_raw}", raw: true}
+      - t32.expect:
+          {variable: "${row.variable}", equals: "${row.invalid_result}", tolerance: 0.01,
+           within: "${tolerance}"}
+
+  - id: COM-011
+    title: After start, a late message causes no timeout before the first timeout has passed
+    objective: Other ECUs can need longer to start.
+    references: ["AUTOSAR COM: ComFirstTimeout"]
+    for_each: signals_received
+    data: {signals_received: "also first_timeout, timeout_dtc"}
+    steps:
+      - uds.clear_dtc:
+      - power.off:
+      - can.message: {message: "${row.message}", action: stop}
+      - power.on:
+      - can.expect: {message: "${start_message}", within: "${start_time}", since: power_on}
+      - uds.dtc:
+          {dtc: "${row.timeout_dtc}", not_set: [test_failed], holds: "${row.first_timeout} * 0.7"}
+      - uds.dtc:
+          {dtc: "${row.timeout_dtc}", set: [test_failed], within: "${row.first_timeout} + ${tolerance}"}
+
+blocks:
+  com.reject:
+    description: Send the message with a wrong ${input.error}
+    inputs: {error: null}
+    steps:
+      - t32.expect:
+          {variable: "${row.variable}", equals: "${row.expected}", tolerance: 0.01,
+           within: "${tolerance}"}
+      - can.message: {message: "${row.message}", action: corrupt, error: "${input.error}"}
+      - t32.expect:
+          {variable: "${row.variable}", equals: "${row.substitute}", tolerance: 0.01,
+           within: "${row.timeout} + ${tolerance}"}
+      - can.message: {message: "${row.message}", action: start}

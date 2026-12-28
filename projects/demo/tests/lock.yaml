@@ -1,0 +1,10 @@
+# Tests of a project use an own prefix. They start like the platform tests.
+tests:
+  - id: BCM-LOCK-001
+    title: A lock request reaches the door control
+    component: BCM
+    level: smoke
+    objective: Example of a project test.
+    steps:
+      - can.signal: {message: BodyCmd, signal: LockReq, value: 1}
+      - t32.expect: {variable: Lock_Request, equals: 1, within: 200ms}

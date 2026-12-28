@@ -1,0 +1,52 @@
+tests:
+  - id: BASE-001
+    title: The ECU starts after power on, within the start time
+    level: smoke
+    objective: Without this, no other test says anything about the ECU.
+    precondition: The ECU is off.
+    before_each: false
+    data: {start_message: Message that the ECU sends first, start_time: Longest time from power on}
+    steps:
+      - power.off:
+      - can.restbus: start
+      - power.on:
+      - can.expect: {message: "${start_message}", within: "${start_time}", since: power_on}
+
+  - id: BASE-002
+    title: The flashed software version matches the build
+    level: smoke
+    objective: Finds an ECU that still has the software of an older run.
+    data: {version_did: Identifier with the software version, build.sw_version: Version of the build}
+    steps:
+      - uds.read: {did: "${version_did}", text_equals: "${build.sw_version}"}
+
+  - id: BASE-003
+    title: The supply current stays within limits
+    level: smoke
+    objective: Finds short circuits and loads that are switched on by mistake.
+    data: {supply_rail: Rail of the bench, current_min: A, current_max: A}
+    steps:
+      - power.expect:
+          {rail: "${supply_rail}", quantity: current, min: "${current_min}", max: "${current_max}",
+           holds: 1s}
+
+  - id: BASE-004
+    title: No reset or exception happens while it runs
+    level: smoke
+    objective: Finds resets that are too short to be seen from outside.
+    data: {reset_counter: Variable that counts resets and exceptions, run_time: How long to watch}
+    steps:
+      - t32.cpu: expect_running
+      - t32.read: {variable: "${reset_counter}", save: resets}
+      - t32.expect: {variable: "${reset_counter}", equals: "${saved.resets}", holds: "${run_time}"}
+      - t32.cpu: expect_running
+
+  - id: BASE-005
+    title: It starts after each of several power cycles
+    objective: Finds a start that fails only sometimes.
+    data: {power_cycles: Number of cycles}
+    steps:
+      - repeat:
+          times: "${power_cycles}"
+          steps:
+            - use: ecu.start

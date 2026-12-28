@@ -1,0 +1,10 @@
+__pycache__/
+results/
+# Never in Git: keys and software builds
+*.dll
+*.key
+*.pem
+*.elf
+*.hex
+*.bin
+*.img

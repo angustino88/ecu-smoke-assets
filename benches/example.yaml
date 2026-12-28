@@ -1,0 +1,33 @@
+# Copy this file for a real bench. All addresses, numbers and relay bytes are examples.
+bench: bench-01
+title: Example of a real bench
+buses:
+  body:
+    interface: vector
+    channel: 0
+    bitrate: 500000
+    options: {app_name: ECU-Smoke}      # as in the Vector Hardware Manager
+devices:
+  trace32: {driver: trace32, host: localhost, port: 20000}
+  dp832:
+    driver: scpi-power
+    profile: rigol-dp832
+    address: TCPIP::192.168.10.20::INSTR
+  relays:
+    driver: serial-relay
+    usb_serial: A10KXYZ1                # stays the same in another USB port. Or: port: COM5
+    lines:
+      CANH_CANL_SHORT: {activate: A0 01 01 A2, release: A0 01 00 A1}
+      WAKEUP: {activate: A0 02 01 A3, release: A0 02 00 A2}
+  ni:
+    driver: ni-daqmx
+    lines:
+      IGNITION: {channel: Dev1/port0/line0, type: digital-output}
+      LAMP: {channel: Dev1/ai0, type: analog-input, max: 10}
+  flash_pc:
+    driver: ssh
+    host: 192.168.10.30
+    user: flash
+    key_file: C:\Users\bench\.ssh\id_ed25519
+rails:
+  KL30: {device: dp832, channel: 1, voltage: 13.5, current: 3.0, min_voltage: 6, max_voltage: 16}
