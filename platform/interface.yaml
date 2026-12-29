@@ -94,6 +94,12 @@ lists:
       invalid_raw: {type: count, about: Raw value that says that there is no valid one}
       invalid_result: {type: number, about: Value of the variable then}
       timeout_dtc: {type: dtc, about: DTC of the missing message}
+      values:
+        type: rows
+        about: "More values: lowest, middle, highest. Each one different from the one before"
+        fields:
+          value: {type: number, needed: true, about: Sent value}
+          expected: {type: number, needed: true, about: Value of the variable for it}
   protected_received:
     about: Received signals in messages with end-to-end protection
     fields:
@@ -113,6 +119,12 @@ lists:
       message: {type: message, needed: true}
       signal: {type: signal, needed: true}
       expected: {type: number, needed: true, about: Value of the signal for the written one}
+      values:
+        type: rows
+        about: "More values, such as every state. Each one different from the one before"
+        fields:
+          value: {type: number, needed: true, about: Value to write}
+          expected: {type: number, needed: true, about: Value of the signal for it}
 
   faults:
     about: One row for each fault that a monitor of the ECU finds
@@ -127,6 +139,13 @@ lists:
       age: {type: count, min: 1, about: Cycles after that until the DTC leaves the memory}
       conditions_off: {type: steps, about: "Steps after which the monitor must not run"}
       conditions_on: {type: steps, about: Steps after which it runs again}
+      state:
+        type: group
+        about: Where the monitor keeps its result, before the DTC is set
+        fields:
+          variable: {type: variable, needed: true}
+          active: {type: number, needed: true, about: Its value with the fault}
+          normal: {type: number, needed: true, about: Its value without the fault}
       reaction:
         type: group
         about: What the software does while the fault is there

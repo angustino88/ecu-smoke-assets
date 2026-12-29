@@ -175,3 +175,26 @@ tests:
       - uds.dtc:
           {dtc: "${row.dtc}", not_set: [not_completed_this_cycle],
            within: "${row.debounce} + ${tolerance}"}
+
+  - id: FM-014
+    title: A fault goes from its cause to the internal state and then to the DTC, and back again
+    objective: >-
+      Shows where the way is broken. Without the internal state, the monitor has not found the fault.
+      With it but without the DTC, the fault memory is wrong.
+    for_each: faults
+    steps:
+      - uds.clear_dtc:
+      - t32.expect:
+          {variable: "${row.state.variable}", equals: "${row.state.normal}",
+           within: "${row.debounce} + ${tolerance}"}
+      - uds.dtc: {dtc: "${row.dtc}", not_set: [test_failed]}
+      - use: fault.make
+      - t32.expect:
+          {variable: "${row.state.variable}", equals: "${row.state.active}",
+           within: "${row.debounce} + ${tolerance}"}
+      - uds.dtc: {dtc: "${row.dtc}", set: [test_failed], within: "${tolerance}"}
+      - use: fault.remove
+      - t32.expect:
+          {variable: "${row.state.variable}", equals: "${row.state.normal}",
+           within: "${row.debounce} + ${tolerance}"}
+      - uds.dtc: {dtc: "${row.dtc}", not_set: [test_failed], within: "${tolerance}"}

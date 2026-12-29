@@ -4,14 +4,14 @@ Tests, project data and bench files for `ecu-smoke-platform`.
 
 | Folder | Kept by | Content |
 |---|---|---|
-| `platform/` | Base team | The 54 tests that all projects share: BASE, COM, FM (Failure Management), DIAG and RES |
+| `platform/` | Base team | The 57 tests that all projects share: BASE, COM, FM (Failure Management), DIAG and RES |
 | `customers/oem-a/` | Customer team | Example of a layer: what all projects for one customer have in common |
 | `projects/demo/` | Project team | Complete example that runs on the simulated ECU |
 | `projects/demo-oem-a/` | Project team | The same ECU for a customer. Most of its data comes from `customers/oem-a` |
 | `projects/demo/pipelines/` | Project team | Example of a pipeline, to paste into the web page |
 | `benches/` | Bench | `simulation.yaml` needs no hardware, `example.yaml` shows a real bench |
 | `docs/test-specification.md` | | All platform tests in words. Generated from the test files |
-| `tools/check_defects.py` | | Breaks the simulated ECU in 28 ways and checks that the tests find it |
+| `tools/check_defects.py` | | Breaks the simulated ECU in 31 ways and checks that the tests find it |
 
 `platform/interface.yaml` lists every value and list that the platform tests need, with type and default.
 How the layers work together is in `docs/layers.md` of ecu-smoke-platform.

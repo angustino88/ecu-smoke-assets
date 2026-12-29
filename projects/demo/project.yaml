@@ -1,7 +1,7 @@
 # Project data of the simulated ECU. `ecu-smoke new project` writes the start of a new one.
 project: demo
 title: Demo body controller
-platform_tests: ">=1.2,<2"
+platform_tests: ">=1.3,<2"
 build: {sw_version: 1.4.2}
 
 buses:
@@ -88,6 +88,12 @@ lists:
       invalid_raw: 0xFFFF
       invalid_result: 0
       timeout_dtc: 0xC10000
+      values:
+        # Not 0 first: the variable starts with it, so this would be right without any message
+        - {value: 1, expected: 1}
+        - {value: 300, expected: 300}
+        - {value: 655.34, expected: 655.34}     # 655.35 is the raw value 0xFFFF, so "invalid"
+        - {value: 0, expected: 0}
     - name: LockReq
       message: BodyCmd
       signal: LockReq
@@ -96,6 +102,7 @@ lists:
       expected: 2
       timeout: 250ms
       substitute: 0
+      values: [{value: 1, expected: 1}, {value: 3, expected: 3}, {value: 0, expected: 0}]
 
   signals_sent:
     - name: DoorState
@@ -104,6 +111,7 @@ lists:
       message: BodyStatus
       signal: DoorState
       expected: 3
+      values: [{value: 0, expected: 0}, {value: 1, expected: 1}, {value: 2, expected: 2}, {value: 7, expected: 7}]
 
   protected_received:
     - name: VehicleSpeed
@@ -127,6 +135,7 @@ lists:
       age: 2
       conditions_off: [{power.set: {rail: KL30, voltage: 8}}]
       conditions_on: [{power.set: {rail: KL30, voltage: 13.5}}]
+      state: {variable: Fault_Motor_Current, active: 1, normal: 0}
       reaction: {variable: Motor_Off, active: 1, normal: 0}
       freeze_frame:
         - {did: 0x0101, length: 2, equals: 00 19}
@@ -139,6 +148,13 @@ lists:
       confirm: 1
       heal: 2
       age: 2
+    - name: SpeedTooHigh          # the cause is a signal of the bus
+      dtc: 0x9C0129
+      inject: [{can.signal: {message: VehicleSpeed, signal: Speed, value: 320}}]
+      remove: [{can.signal: {message: VehicleSpeed, signal: Speed, value: 50}}]
+      debounce: 200ms
+      confirm: 1
+      state: {variable: Fault_Speed_High, active: 1, normal: 0}
     - name: SpeedMessageMissing
       dtc: 0xC10000
       # Without the wait, the message can stop before its first reception. Then the longer first

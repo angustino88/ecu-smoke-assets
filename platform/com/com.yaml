@@ -176,6 +176,36 @@ tests:
     steps:
       - can.unknown: {time: 2s, allowed: "${allowed_ids}"}
 
+  - id: COM-015
+    title: A received signal is correct over its whole range
+    objective: >-
+      One value alone does not prove factor, offset and size of the variable. A variable that is too
+      small shows only at high values.
+    for_each: signals_received
+    steps:
+      - each:
+          of: "${row.values}"
+          title: "${row.signal} = ${item.value}"
+          steps:
+            - can.signal: {message: "${row.message}", signal: "${row.signal}", value: "${item.value}"}
+            - t32.expect:
+                {variable: "${row.variable}", equals: "${item.expected}", tolerance: 0.01,
+                 within: "${tolerance}"}
+
+  - id: COM-016
+    title: A sent signal is correct for each value of the software
+    objective: Finds two states that are mixed up, and a signal that is too short for its variable.
+    for_each: signals_sent
+    steps:
+      - each:
+          of: "${row.values}"
+          title: "${row.override} = ${item.value}"
+          steps:
+            - t32.write: {variable: "${row.override}", value: "${item.value}"}
+            - can.expect:
+                {message: "${row.message}", signal: "${row.signal}", equals: "${item.expected}",
+                 tolerance: 0.01, within: "${tolerance}"}
+
 blocks:
   com.reject:
     description: "Every message has an error: ${input.error}"

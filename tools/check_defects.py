@@ -40,6 +40,9 @@ DEFECTS = {
     "floods-bus": ["COM-013"],
     "sends-unknown": ["COM-014"],
     "high-load": ["RES-001"],
+    "clips-signals": ["COM-015"],
+    "mixes-up-states": ["COM-016"],
+    "no-fault-state": ["FM-014"],
 }
 # Tests of the customer layer run with the project that uses it
 CUSTOMER = {
