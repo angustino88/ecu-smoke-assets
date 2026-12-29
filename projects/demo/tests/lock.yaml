@@ -8,3 +8,17 @@ tests:
     steps:
       - can.signal: {message: BodyCmd, signal: LockReq, value: 1}
       - t32.expect: {variable: Lock_Request, equals: 1, within: 200ms}
+
+  - id: BCM-LOCK-002
+    title: A change of the speed never causes a lock request
+    component: BCM
+    level: smoke
+    objective: Example of a recording. It also finds a request that is there only for a moment.
+    steps:
+      - t32.record: {variables: [Vehicle_Speed, Lock_Request], period: 5ms}
+      - can.signal: {message: VehicleSpeed, signal: Speed, value: 50}
+      - t32.expect: {variable: Vehicle_Speed, equals: 50, within: 300ms}
+      - can.signal: {message: VehicleSpeed, signal: Speed, value: 0}
+      - t32.expect: {variable: Vehicle_Speed, equals: 0, within: 300ms}
+      - t32.recorded: {variable: Vehicle_Speed, min: 0, max: 50, reaches: 50}
+      - t32.recorded: {variable: Lock_Request, max: 0}

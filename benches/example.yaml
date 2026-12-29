@@ -6,9 +6,9 @@ buses:
     interface: vector
     channel: 0
     bitrate: 500000
-    options: {app_name: ECU-Smoke}      # as in the Vector Hardware Manager
+    options: {app_name: ECU-Smoke}      # as in the Vector Hardware Manager. Or: {serial: 585416}
 devices:
-  trace32: {driver: trace32, host: localhost, port: 20000}
+  trace32: {driver: trace32, host: localhost, port: 20000}      # RCL=NETASSIST needs protocol: UDP
   dp832:
     driver: scpi-power
     profile: rigol-dp832
