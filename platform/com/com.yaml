@@ -170,9 +170,22 @@ tests:
       - uds.dtc:
           {dtc: "${row.timeout_dtc}", set: [test_failed], within: "${row.first_timeout} + ${tolerance}"}
 
+  - id: COM-012
+    title: A message with the data ID of another message, or with a counter that jumps, is rejected
+    objective: >-
+      A gateway that mixes up two messages, or loses many of them, must not go unnoticed. The checksum
+      alone does not show it.
+    references: ["AUTOSAR E2E protocol: masquerading, incorrect addressing, loss of information"]
+    for_each: protected_received
+    data: {protected_received: "message, signal, value, variable, expected, timeout, substitute"}
+    steps:
+      - can.signal: {message: "${row.message}", signal: "${row.signal}", value: "${row.value}"}
+      - use: {block: com.reject, error: data_id}
+      - use: {block: com.reject, error: counter_jump}
+
 blocks:
   com.reject:
-    description: Send the message with a wrong ${input.error}
+    description: "Every message has an error: ${input.error}"
     inputs: {error: null}
     steps:
       - t32.expect:

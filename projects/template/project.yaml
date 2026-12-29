@@ -3,7 +3,7 @@
 # projects/demo is a complete example.
 project: my-project
 title: ""
-platform_tests: 1.0.0
+platform_tests: 1.1.0
 # components: [BASE, COM]         # only these
 build: {sw_version: 0.0.0}
 
@@ -11,9 +11,14 @@ build: {sw_version: 0.0.0}
 #   body:
 #     database: can/my.dbc         # or ARXML
 #     node: MY_ECU                 # name of the ECU under test in this file
-#     protection:                  # messages with counter and checksum
-#       MyMessage: {data_id: 0x0123, counter: MyCounter, checksum: MyChecksum}
+#     protection:                  # end-to-end protection, see docs/e2e.md of ecu-smoke-platform
+#       MyMessage: {data_id: 0x0123, counter: MyCounter, checksum: MyChecksum}      # profile 1
+#       MyOther: {profile: e2e-p05, data_id: 0x0124}
+#       MyThird: {profile: oem, data_id: 0x0125, counter: Alive, checksum: Chk}
 #     network_management: []       # messages that keep the bus awake
+
+# e2e_profiles:                    # protections that are not from AUTOSAR
+#   oem: {formula: "crc8(0x2F, 0xFF, 0xFF, data, DataID)", counter_max: 15}
 
 # uds:
 #   bus: body
