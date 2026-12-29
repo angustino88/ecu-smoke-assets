@@ -29,5 +29,7 @@ devices:
     host: 192.168.10.30
     user: flash
     key_file: C:\Users\bench\.ssh\id_ed25519
+# A voltage outside of these limits is never sent to the supply. BASE-007 goes down to 0 V: decide for
+# your ECU whether that is allowed.
 rails:
   KL30: {device: dp832, channel: 1, voltage: 13.5, current: 3.0, min_voltage: 6, max_voltage: 16}

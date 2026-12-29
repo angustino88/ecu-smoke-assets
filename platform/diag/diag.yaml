@@ -4,7 +4,6 @@ tests:
     level: smoke
     objective: Most services need another session than the default one.
     references: ["ISO 14229-1: service 0x10"]
-    data: {session_did: "Identifier of the active session, 0xF186"}
     steps:
       - uds.session: extended
       - uds.read: {did: "${session_did}", equals: "03"}
@@ -15,7 +14,6 @@ tests:
     title: The session returns to default without TesterPresent, and stays with it
     objective: An ECU must not stay in a special session after the tester has left.
     references: ["ISO 14229-1: services 0x10, 0x3E", "AUTOSAR DCM: S3 server time"]
-    data: {session_timeout: "S3 time, 5s in most ECUs"}
     steps:
       - uds.session: {type: extended, keep_alive: true}
       - wait: ${session_timeout} * 1.5
@@ -39,7 +37,6 @@ tests:
     level: smoke
     references: ["ISO 14229-1: service 0x22"]
     for_each: identifiers
-    data: {identifiers: "name, did, length. From ODX or PDX, if there is one"}
     steps:
       - uds.read: {did: "${row.did}", length: "${row.length}"}
 
@@ -47,7 +44,6 @@ tests:
     title: An unknown identifier gets response code 0x31
     level: smoke
     references: ["ISO 14229-1: service 0x22"]
-    data: {unknown_did: Identifier that the ECU does not have}
     steps:
       - uds.read: {did: "${unknown_did}", code: 0x31}
 
@@ -56,7 +52,6 @@ tests:
     objective: Checks that the ECU stores the value, and not only accepts it.
     references: ["ISO 14229-1: service 0x2E"]
     for_each: writable_identifiers
-    data: {writable_identifiers: "name, did, data, level"}
     steps:
       - uds.read: {did: "${row.did}", save: before}
       - use: {block: uds.unlocked, level: "${row.level}"}
@@ -72,7 +67,6 @@ tests:
     title: Writing without security access gets 0x33
     references: ["ISO 14229-1: services 0x27, 0x2E"]
     for_each: writable_identifiers
-    data: {writable_identifiers: "name, did, data, level"}
     steps:
       - uds.session: extended
       - uds.read: {did: "${row.did}", save: before}
@@ -82,7 +76,6 @@ tests:
     title: The correct key unlocks
     level: smoke
     references: ["ISO 14229-1: service 0x27"]
-    data: {security_level: "Sub-function that requests the seed, such as 1"}
     steps:
       - use: {block: uds.unlocked, level: "${security_level}"}
 
@@ -90,7 +83,6 @@ tests:
     title: A wrong key gets 0x35, and repeated tries get 0x36, then 0x37
     objective: Nobody may find the key by trying.
     references: ["AUTOSAR DCM: DcmDspSecurityNumAttDelay, DcmDspSecurityDelayTime"]
-    data: {key_attempts: Wrong keys that are allowed, key_delay: Waiting time after them}
     steps:
       - use: {block: uds.unlocked, level: "${security_level}"}
       - use: ecu.start
@@ -108,7 +100,6 @@ tests:
     title: A routine starts and returns its result
     references: ["ISO 14229-1: service 0x31"]
     for_each: routines
-    data: {routines: "name, routine, data, result"}
     steps:
       - uds.session: extended
       - uds.routine: {routine: "${row.routine}", data: "${row.data}", result: "${row.result}"}
@@ -117,7 +108,6 @@ tests:
     title: Communication and DTC recording switch off and on again
     objective: Both are needed while other ECUs are flashed.
     references: ["ISO 14229-1: services 0x28, 0x85"]
-    data: {recording: "A fault for this test: dtc, debounce, inject"}
     steps:
       - uds.clear_dtc:
       - uds.session: extended
@@ -138,7 +128,6 @@ tests:
     title: An unknown service gets 0x11 and a wrong length gets 0x13
     level: smoke
     references: ["ISO 14229-1: negative response codes"]
-    data: {unknown_service: "Request with a service that the ECU does not have, such as BA 00"}
     steps:
       - uds.raw: {request: "${unknown_service}", code: 0x11}
       - uds.raw: {request: 22 F1, code: 0x13}
@@ -148,7 +137,6 @@ tests:
     title: A service that the session does not allow gets 0x7F
     references: ["ISO 14229-1: negative response codes"]
     for_each: requests_not_in_default
-    data: {requests_not_in_default: "name, request"}
     steps:
       - uds.session: default
       - uds.raw: {request: "${row.request}", code: 0x7F}
@@ -158,7 +146,6 @@ tests:
     objective: A tester gives up when the answer comes too late.
     references: ["AUTOSAR DCM: DcmDspSessionP2ServerMax, DcmDspSessionP2StarServerMax"]
     for_each: timed_requests
-    data: {timed_requests: "name, request, max_time. P2 with some ms for the bench"}
     steps:
       - uds.session: extended
       - uds.raw: {request: "${row.request}", max_time: "${row.max_time}"}
@@ -185,7 +172,6 @@ tests:
   - id: DIAG-017
     title: Security locks again when a non-default session changes or times out
     references: ["AUTOSAR DCM: security level after a session change"]
-    data: {protected_did: "Identifier that needs security for writing"}
     steps:
       - uds.read: {did: "${protected_did}", save: before}
       - use: {block: uds.unlocked, level: "${security_level}"}
@@ -202,7 +188,6 @@ tests:
     title: The tester takes over an output, and the ECU gets it back
     references: ["ISO 14229-1: service 0x2F"]
     for_each: outputs
-    data: {outputs: "name, did, data_on, variable, value_on, value_normal"}
     steps:
       - uds.session: extended
       - uds.io: {did: "${row.did}", action: adjust, data: "${row.data_on}"}

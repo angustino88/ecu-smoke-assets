@@ -14,4 +14,4 @@ devices:
       CANH_CANL_SHORT: {activate: A0 01 01 A2, release: A0 01 00 A1}
       WAKEUP: {activate: A0 02 01 A3, release: A0 02 00 A2}
 rails:
-  KL30: {device: dp832, channel: 1, voltage: 13.5, current: 3.0, min_voltage: 6, max_voltage: 16}
+  KL30: {device: dp832, channel: 1, voltage: 13.5, current: 3.0, min_voltage: 0, max_voltage: 16}

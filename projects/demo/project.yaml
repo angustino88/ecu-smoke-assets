@@ -1,7 +1,7 @@
-# Project data of the simulated ECU. Copy projects/template for a real one.
+# Project data of the simulated ECU. `ecu-smoke new project` writes the start of a new one.
 project: demo
 title: Demo body controller
-platform_tests: 1.1.0
+platform_tests: ">=1.2,<2"
 build: {sw_version: 1.4.2}
 
 buses:
@@ -33,8 +33,10 @@ values:
   reset_counter: Reset_Counter
   run_time: 1s
   power_cycles: 3
+  drop_time: 1s
   # COM
   cycle_tolerance: 0.1
+  bus_load_max: 15
   short_line: CANH_CANL_SHORT
   bus_off_short: 50ms
   bus_off_long: 300ms
@@ -59,8 +61,17 @@ values:
     dtc: 0x9B0111
     debounce: 100ms
     inject: [{t32.write: {variable: Test_Lamp_Left, value: 0}}]
+  # RES
+  cpu_load: Cpu_Load
+  cpu_load_max: 80
 
 lists:
+  supply_voltages:
+    - {name: Lowest, voltage: 8.5}
+    - {name: Highest, voltage: 16}
+  stacks:
+    - {name: Main task, variable: Stack_Free, min_free: 256}
+
   messages_sent: {from_bus: body, direction: sent}
   protected_sent: {from_bus: body, direction: sent, protected: true}
 

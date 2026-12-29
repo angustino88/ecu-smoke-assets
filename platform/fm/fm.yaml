@@ -5,7 +5,6 @@ tests:
     title: No unexpected DTC is active after start
     level: smoke
     objective: Finds faults of the software or of the bench before they hide others.
-    data: {settle_time: Until all monitors have run, allowed_dtcs: DTCs that the bench always causes}
     steps:
       - uds.clear_dtc:
       - use: ecu.start
@@ -18,7 +17,6 @@ tests:
     objective: The main function of every monitor.
     references: ["AUTOSAR DEM: DemDebounceTimeFailedThreshold, DemEventConfirmationThreshold"]
     for_each: faults
-    data: {faults: "also debounce, confirm"}
     steps:
       - use: fault.confirm
 
@@ -27,7 +25,6 @@ tests:
     objective: A short disturbance must not bring a car to the workshop.
     references: ["AUTOSAR DEM: DemDebounceTimeFailedThreshold"]
     for_each: faults
-    data: {faults: "also remove, debounce"}
     steps:
       - uds.clear_dtc:
       - use: fault.make
@@ -41,7 +38,6 @@ tests:
     title: When the fault is gone, "test failed" clears and "confirmed" stays
     objective: The workshop must still see a fault that comes and goes.
     for_each: faults
-    data: {faults: "also remove, debounce, confirm"}
     steps:
       - use: fault.confirm
       - use: fault.remove
@@ -53,7 +49,6 @@ tests:
     title: A confirmed DTC survives a power cycle
     objective: Checks that the fault memory is kept without power.
     for_each: faults
-    data: {faults: "also remove, debounce, confirm"}
     steps:
       - use: fault.confirm
       - use: fault.remove
@@ -64,7 +59,6 @@ tests:
     title: The freeze frame holds the correct data
     objective: The workshop needs the conditions in which the fault has happened.
     for_each: faults
-    data: {faults: "also debounce, confirm, freeze_frame: did, length and equals, min or max"}
     steps:
       - use: fault.confirm
       - uds.freeze_frame: {dtc: "${row.dtc}", values: "${row.freeze_frame}"}
@@ -73,7 +67,6 @@ tests:
     title: The fault reaction starts and ends correctly
     objective: The safe state must come with the fault, and the function must return after it.
     for_each: faults
-    data: {faults: "also remove, debounce, reaction: variable, active, normal"}
     steps:
       - t32.expect: {variable: "${row.reaction.variable}", equals: "${row.reaction.normal}"}
       - use: fault.make
@@ -90,7 +83,6 @@ tests:
     objective: Low voltage, for example, must not cause faults of other parts.
     references: ["AUTOSAR DEM: enable conditions"]
     for_each: faults
-    data: {faults: "also debounce, conditions_off, conditions_on"}
     steps:
       - uds.clear_dtc:
       - group: {title: Conditions of the monitor are not met, steps: "${row.conditions_off}"}
@@ -105,7 +97,6 @@ tests:
     smoke_if: smoke
     objective: The workshop checks a repair in this way.
     for_each: faults
-    data: {faults: "also remove, debounce, confirm"}
     steps:
       - use: fault.confirm
       - uds.clear_dtc:
@@ -123,7 +114,6 @@ tests:
     objective: An old fault that never came back must leave the memory.
     references: ["AUTOSAR DEM: DemAgingCycleCounterThreshold"]
     for_each: faults
-    data: {faults: "also remove, debounce, confirm, heal, age"}
     timeout: 60min
     steps:
       - use: fault.confirm
@@ -139,7 +129,6 @@ tests:
     objective: The warning lamp must go out by itself.
     references: ["AUTOSAR DEM: DemIndicatorHealingCycleCounterThreshold"]
     for_each: faults
-    data: {faults: "also remove, debounce, confirm, heal"}
     timeout: 30min
     steps:
       - use: fault.confirm
@@ -155,7 +144,6 @@ tests:
     objective: The most important faults must be in the memory.
     references: ["AUTOSAR DEM: DemEventDisplacementStrategy"]
     for_each: displacement
-    data: {displacement: "fill, inject, dtc, debounce, confirm, replaced"}
     steps:
       - uds.clear_dtc:
       - group: {title: Fill the fault memory, steps: "${row.fill}"}
@@ -175,7 +163,6 @@ tests:
     title: A new cycle sets the "not completed this cycle" bit until the monitor has run
     objective: The bit tells the workshop whether "no fault" was really tested.
     for_each: faults
-    data: {faults: "also debounce, conditions_off, conditions_on"}
     steps:
       - uds.dtc:
           {dtc: "${row.dtc}", not_set: [not_completed_this_cycle],

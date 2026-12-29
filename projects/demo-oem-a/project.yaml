@@ -1,0 +1,85 @@
+# A project for a customer. Most of its data comes from customers/oem-a, so only what is special for this
+# ECU is here. To see everything:
+#   ecu-smoke explain -t platform -p projects/demo-oem-a/project.yaml
+project: demo-oem-a
+title: Demo body controller for OEM A
+layers: [../../customers/oem-a]
+platform_tests: ">=1.2,<2"
+build: {sw_version: 1.4.2}
+
+buses:
+  body:
+    node: BCM
+    protection:
+      BodyStatus: {data_id: 0x0123, counter: BodyStatus_Counter, checksum: BodyStatus_CRC}
+      VehicleSpeed: {data_id: 0x0456, counter: VehicleSpeed_Counter, checksum: VehicleSpeed_CRC}
+
+uds:
+  bus: body
+  request_id: 0x7A0
+  response_id: 0x7A8
+  keep_alive: 300ms
+
+values:
+  start_message: BodyStatus
+  current_min: 0.05
+  current_max: 2.5
+  reset_counter: Reset_Counter
+  run_time: 1s
+  drop_time: 1s
+  settle_time: 800ms
+  protected_did: 0x0110
+  cpu_load: Cpu_Load
+  cpu_load_max: 80
+
+lists:
+  messages_sent: {from_bus: body, direction: sent}
+  protected_sent: {from_bus: body, direction: sent, protected: true}
+  supply_voltages:
+    - {name: Lowest, voltage: 9}
+    - {name: Highest, voltage: 16}
+  signals_received:
+    - name: Speed
+      message: VehicleSpeed
+      signal: Speed
+      value: 87.5
+      variable: Vehicle_Speed
+      expected: 87.5
+      timeout: 200ms
+      substitute: 0
+  signals_sent:
+    - {name: DoorState, override: Door_State, value: 3, message: BodyStatus, signal: DoorState, expected: 3}
+  protected_received:
+    - name: VehicleSpeed
+      message: VehicleSpeed
+      signal: Speed
+      value: 50
+      variable: Vehicle_Speed
+      expected: 50
+      timeout: 200ms
+      substitute: 0
+  faults:
+    - name: LeftLampOpen
+      dtc: 0x9B0111
+      smoke: true
+      inject: [{t32.write: {variable: Test_Lamp_Left, value: 0}}]
+      remove: [{t32.write: {variable: Test_Lamp_Left, value: 1}}]
+      debounce: 100ms
+      confirm: 1
+      heal: 2
+      age: 2
+  identifiers:
+    - {name: Coding, did: 0x0110, length: 2}      # besides those that every ECU of OEM A has
+  writable_identifiers:
+    - {name: Coding, did: 0x0110, data: 00 2A, level: 1}
+
+writable:
+  variables: [Test_*, Door_State]
+  identifiers: [0x0110]
+
+adjust:
+  COM-013:
+    reason: The bench has only three messages of the other ECUs, so a high load would be a mistake
+    values: {bus_load_max: 15}
+skip:
+  DIAG-010: The routines of this ECU come with the next release

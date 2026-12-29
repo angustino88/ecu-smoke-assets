@@ -1,0 +1,50 @@
+# What the specification of OEM A says for each of its ECUs. A project can still change each of these
+# values, and `ecu-smoke explain` shows where a value comes from.
+buses:
+  body:
+    database: can/oem_a.dbc         # from the customer, so it is here and not in each project
+    network_management: [NM_Gateway]
+uds:
+  functional_id: 0x7DF
+  security: {python: "diag/key.py:key"}
+
+values:
+  start_time: 800ms
+  bus_load_max: 40
+  bus_off_short: 50ms
+  bus_off_long: 300ms
+  bus_off_until_long: 500ms
+  sleep_time: 500ms
+  sleep_current_max: 0.01
+  wake_time: 300ms
+  session_timeout: 1s
+  unknown_did: 0xFEED
+  unknown_service: BA 00
+  key_delay: 1s
+  part_number_did: 0xF187
+
+lists:
+  # Every ECU of OEM A has these. A project adds its own rows.
+  identifiers:
+    - {name: Software version, did: 0xF195, length: 5}
+    - {name: VIN, did: 0xF190, length: 17}
+    - {name: Part number, did: 0xF187, length: 11}
+  requests_not_in_default:
+    - {name: Security access, request: 27 01}
+    - {name: DTC recording, request: 85 02}
+  timed_requests:
+    - {name: Read version, request: 22 F1 95, max_time: 60ms}
+
+# A shared test stays the same, only what OEM A wants differently is here. The reason is in each report.
+adjust:
+  BASE-005:
+    reason: OEM A wants five starts in a row before each delivery
+    level: smoke
+    values: {power_cycles: 5}
+
+# Only the IDs. The requirements themselves stay in the tool of the customer.
+references:
+  BASE-001: [OEMA-0101]
+  COM-008: [OEMA-0230]
+reference_links:
+  OEMA-*: https://requirements.example.com/oem-a/*

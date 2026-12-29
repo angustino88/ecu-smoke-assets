@@ -19,7 +19,15 @@ jobs:
           python-version: "3.14"
       - run: pip install ./.framework/framework
       - run: ecu-smoke spec -t platform | diff - docs/test-specification.md
-      - run: ecu-smoke run -t platform -p projects/demo/project.yaml -b benches/simulation.yaml -o results
+      - name: Every project fits to the layers that it uses
+        run: |
+          for file in projects/*/project.yaml; do
+            echo "::group::$file"
+            ecu-smoke validate -t platform -p "$file" -b benches/simulation.yaml
+            echo "::endgroup::"
+          done
+      - run: ecu-smoke run -t platform -p projects/demo/project.yaml -b benches/simulation.yaml -o results/demo
+      - run: ecu-smoke run -t platform -p projects/demo-oem-a/project.yaml -b benches/simulation.yaml -o results/demo-oem-a
       - run: python tools/check_defects.py
       - uses: actions/upload-artifact@v4
         if: always()
