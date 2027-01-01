@@ -4,14 +4,14 @@ Tests, project data and bench files for `ecu-smoke-platform`.
 
 | Folder | Kept by | Content |
 |---|---|---|
-| `platform/` | Base team | The 57 tests that all projects share: BASE, COM, FM (Failure Management), DIAG and RES |
+| `platform/` | Base team | The 64 tests that all projects share: BASE, COM, FM (Failure Management), DIAG, RES and IO (pins and peripherals) |
 | `customers/oem-a/` | Customer team | Example of a layer: what all projects for one customer have in common |
 | `projects/demo/` | Project team | Complete example that runs on the simulated ECU |
 | `projects/demo-oem-a/` | Project team | The same ECU for a customer. Most of its data comes from `customers/oem-a` |
 | `projects/demo/pipelines/` | Project team | Example of a pipeline, to paste into the web page |
 | `benches/` | Bench | `simulation.yaml` needs no hardware, `example.yaml` shows a real bench |
 | `docs/test-specification.md` | | All platform tests in words. Generated from the test files |
-| `tools/check_defects.py` | | Breaks the simulated ECU in 31 ways and checks that the tests find it |
+| `tools/check_defects.py` | | Breaks the simulated ECU in 38 ways and checks that the tests find it |
 
 `platform/interface.yaml` lists every value and list that the platform tests need, with type and default.
 How the layers work together is in `docs/layers.md` of ecu-smoke-platform.
@@ -42,6 +42,21 @@ Values, lists, adjustments, tests and pipelines can also be written on the web p
 there counts instead of the same part of `project.yaml`. Buses, `writable`, `commands`, `flash`, layers and the bench
 files stay here, because a second person has to review them.
 
+## Requirements and release
+
+`projects/demo/requirements/software.csv` and `customers/oem-a/requirements/oem-a.csv` show how an export of the requirements looks.
+Their content and their ASILs are invented. In your project, take the export of codebeamer or DOORS.
+
+```
+ecu-smoke trace -t platform -p projects/my-ecu/project.yaml                        # which requirement has no test?
+ecu-smoke run -t platform -p projects/my-ecu/project.yaml -b benches/<bench>.yaml --release
+```
+
+`release` in `project.yaml` says what a build needs before a release, see `docs/release.md` of ecu-smoke-platform.
+
+All tests here have the status `draft`, which is the default. **Review them before you use them for a release**, and write
+`status: approved` into each one that is right for your ECUs. The pull request keeps who has approved it.
+
 ## New customer
 
 `ecu-smoke new layer customers/oem-b -t platform`. Put in what the specification of the customer says for all its ECUs:
@@ -50,10 +65,13 @@ values, lists, the CAN database, and tests that only this customer wants.
 ## Change a platform test
 
 ```
-ecu-smoke run -t platform -p projects/demo/project.yaml -b benches/simulation.yaml
+ecu-smoke lint -t platform --ignore references
+ecu-smoke run -t platform -p projects/demo/project.yaml -b benches/simulation.yaml --release
 python tools/check_defects.py
 ecu-smoke spec -t platform -o docs/test-specification.md
 ```
+
+A new test needs `objective`, `methods` and `design`, and a defect in `tools/check_defects.py` that it finds.
 
 Then raise `version` in `platform/set.yaml`:
 
