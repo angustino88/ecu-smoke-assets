@@ -66,6 +66,10 @@ lists:
     about: Voltages at which the ECU must work, such as the lowest and the highest one
     fields:
       voltage: {type: number, unit: V, min: 0, needed: true}
+  supply_profiles:
+    about: Supply voltages over time at which the ECU must go on, such as the start of an engine
+    fields:
+      points: {needed: true, about: "Time and voltage of each point: [[0s, 13.5], [100ms, 7], [1s, 13.5]]"}
 
   messages_sent:
     about: "Messages of the ECU. {from_bus: body, direction: sent} takes them from the database"

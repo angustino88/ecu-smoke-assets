@@ -87,3 +87,18 @@ tests:
           {message: "${start_message}", within: "${drop_time} + ${start_time}", since: power_on}
     teardown:
       - power.cycle:
+
+  - id: BASE-008
+    title: The ECU goes on while the supply drops as at the start of an engine
+    objective: A reset while the engine starts switches lamps off and loses messages and DTCs.
+    methods: [requirements, fault-injection]
+    design: [operational-use-cases]
+    precondition: The ECU is powered and communicates. The bench file allows the voltages for the rail.
+    references: ["ISO 16750-2: starting profile"]
+    for_each: supply_profiles
+    steps:
+      - t32.read: {variable: "${reset_counter}", save: resets}
+      - power.profile: {rail: "${supply_rail}", points: "${row.points}"}
+      - can.expect: {message: "${start_message}", within: "${tolerance}"}
+      - can.gap: {message: "${start_message}", max: "${tolerance}"}
+      - t32.expect: {variable: "${reset_counter}", equals: "${saved.resets}", holds: 1s}

@@ -57,4 +57,20 @@ equipment:
 # A voltage outside of these limits is never sent to the supply. BASE-007 goes down to 0 V: decide for
 # your ECU whether that is allowed.
 rails:
-  KL30: {device: dp832, channel: 1, voltage: 13.5, current: 3.0, min_voltage: 6, max_voltage: 16}
+  # trip_current: if the ECU takes more for trip_time, the bench switches it off and the run ends
+  KL30:
+    {device: dp832, channel: 1, voltage: 13.5, current: 3.0, min_voltage: 6, max_voltage: 16,
+     trip_current: 2.5, trip_time: 500ms}
+# What the bench refuses or ends by itself
+safety:
+  never_together:
+    - {lines: [CANH_CANL_SHORT, WAKEUP], reason: An example. Name lines that make a short circuit together}
+  max_active: {CANH_CANL_SHORT: 30s, MOTOR_LOAD: 1min}
+# Shows that the bench itself works: ecu-smoke check --self-test. Without an ECU, add a dummy load, and
+# connect an output with an input
+self_test:
+  - power.on:
+  - power.expect: {rail: KL30, quantity: voltage, min: 13.3, max: 13.7, within: 1s}
+  - power.off:
+  - io.set: {line: IGNITION, active: true}
+  - io.expect: {line: LAMP, min: 4, max: 24, within: 200ms}

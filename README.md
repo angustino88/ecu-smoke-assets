@@ -4,7 +4,7 @@ Tests, project data and bench files for `ecu-smoke-platform`.
 
 | Folder | Kept by | Content |
 |---|---|---|
-| `platform/` | Base team | The 64 tests that all projects share: BASE, COM, FM (Failure Management), DIAG, RES and IO (pins and peripherals) |
+| `platform/` | Base team | The 65 tests that all projects share: BASE, COM, FM (Failure Management), DIAG, RES and IO (pins and peripherals) |
 | `customers/oem-a/` | Customer team | Example of a layer: what all projects for one customer have in common |
 | `projects/demo/` | Project team | Complete example that runs on the simulated ECU |
 | `projects/demo-oem-a/` | Project team | The same ECU for a customer. Most of its data comes from `customers/oem-a` |

@@ -22,4 +22,14 @@ devices:
       FAN: {type: pwm-input}
       WHEEL: {type: pwm-output}
 rails:
-  KL30: {device: dp832, channel: 1, voltage: 13.5, current: 3.0, min_voltage: 0, max_voltage: 16}
+  KL30:
+    {device: dp832, channel: 1, voltage: 13.5, current: 3.0, min_voltage: 0, max_voltage: 16,
+     trip_current: 2.8, trip_time: 500ms}
+safety:
+  max_active: {CANH_CANL_SHORT: 30s}
+# ecu-smoke check --self-test
+self_test:
+  - power.on:
+  - power.expect: {rail: KL30, quantity: voltage, min: 13.3, max: 13.7, within: 1s}
+  - power.expect: {rail: KL30, quantity: current, min: 0.05, max: 1, within: 1s}
+  - power.off:

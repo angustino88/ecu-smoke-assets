@@ -57,6 +57,8 @@ CUSTOMER = {
     "wrong-identifier-length": ["OEMA-DIAG-001"],
 }
 CHECKS = [("demo", *item) for item in DEFECTS.items()]
+# On its own, because after a failed BASE test the next one does not start
+CHECKS += [("demo", "weak-at-low-voltage", ["BASE-008"])]
 CHECKS += [("demo-oem-a", *item) for item in CUSTOMER.items()]
 
 

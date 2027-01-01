@@ -38,6 +38,10 @@ lists:
   supply_voltages:
     - {name: Lowest, voltage: 9}
     - {name: Highest, voltage: 16}
+  # Made up for the demo. Take the points from the supply specification of your vehicle.
+  supply_profiles:
+    - name: Engine start
+      points: [[0s, 13.5], [50ms, 7], [150ms, 7], [250ms, 9.5], [1s, 9.5], [1.3s, 13.5]]
   signals_received:
     - name: Speed
       message: VehicleSpeed

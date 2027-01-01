@@ -69,6 +69,10 @@ lists:
   supply_voltages:
     - {name: Lowest, voltage: 8.5}
     - {name: Highest, voltage: 16}
+  # Made up for the demo. Take the points from the supply specification of your vehicle.
+  supply_profiles:
+    - name: Engine start
+      points: [[0s, 13.5], [50ms, 7], [150ms, 7], [250ms, 9.5], [1s, 9.5], [1.3s, 13.5]]
   stacks:
     - {name: Main task, variable: Stack_Free, min_free: 256}
 
@@ -263,6 +267,7 @@ references:
   BASE-005: [DEMO-SWR-001, DEMO-SWR-004]
   BASE-006: [DEMO-SWR-005]
   BASE-007: [DEMO-SWR-005]
+  BASE-008: [DEMO-SWR-005]
   COM-001: [DEMO-SWR-010]
   COM-002: [DEMO-SWR-011]
   COM-003: [DEMO-SWR-012]
