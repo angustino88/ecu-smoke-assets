@@ -12,9 +12,13 @@ DEMO-SWR-014,A missing message leads to the substitute value until the message r
 DEMO-SWR-015,The ECU sends again after bus-off with the waiting times of the network specification,A
 DEMO-SWR-016,The ECU sleeps without network messages and takes at most 10 mA then,QM
 DEMO-SWR-017,The ECU sends only messages of the database and keeps the bus load within its limit,QM
+DEMO-SWR-018,The ECU works with the bit timing of the network specification,QM
 DEMO-SWR-020,A fault sets its DTC after the debounce time and not before,B
 DEMO-SWR-021,A confirmed DTC and its freeze frame stay in the memory without power,QM
 DEMO-SWR-022,The lock motor switches off when its current is too high,B
 DEMO-SWR-030,The ECU changes its diagnostic session and answers within P2,QM
 DEMO-SWR-031,Writing needs security access and the key cannot be found by trying,QM
 DEMO-SWR-040,The CPU load and every stack keep a reserve,QM
+DEMO-SWR-050,Each input reaches the software with the right value over its whole range,B
+DEMO-SWR-051,Each output has the level or the duty cycle that the software wants,B
+DEMO-SWR-052,The drivers of the peripherals work without errors,A

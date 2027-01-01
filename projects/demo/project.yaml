@@ -199,8 +199,35 @@ lists:
   outputs:
     - {name: Low beam, did: 0x0301, data_on: "01", variable: Low_Beam, value_on: 1, value_normal: 0}
 
+  # The pins of the ECU. The lines are in the bench file.
+  digital_inputs:
+    - {name: Door switch, line: DOOR_SWITCH, variable: Door_Switch, active: 1, normal: 0}
+  digital_outputs:
+    - {name: Low beam, override: Low_Beam, value: 1, line: LOW_BEAM, level: 1, level_normal: 0}
+  analog_inputs:
+    - name: Temperature
+      line: TEMPERATURE
+      variable: Temperature_Raw
+      tolerance: 25             # mV
+      values: [{value: 0.2, expected: 200}, {value: 2.5, expected: 2500}, {value: 4.8, expected: 4800}]
+  pwm_outputs:
+    - name: Fan
+      override: Fan_Duty
+      line: FAN
+      frequency: 200
+      values: [{value: 10, duty: 10}, {value: 90, duty: 90}]
+  frequency_inputs:
+    - name: Wheel speed
+      line: WHEEL
+      variable: Wheel_Frequency
+      tolerance: 5
+      values: [{frequency: 10, expected: 10}, {frequency: 500, expected: 500}, {frequency: 5000, expected: 5000}]
+  peripherals:
+    - {name: SPI of the lamp driver, errors: Spi_Errors}
+    - {name: ADC, errors: Adc_Errors}
+
 writable:
-  variables: [Test_*, Door_State]
+  variables: [Test_*, Door_State, Low_Beam, Fan_Duty]
   identifiers: [0x0110, 0x0301]
   routines: [0x0203]
 
@@ -250,6 +277,13 @@ references:
   COM-014: [DEMO-SWR-017]
   COM-015: [DEMO-SWR-011]
   COM-016: [DEMO-SWR-012]
+  COM-017: [DEMO-SWR-018]
+  IO-001: [DEMO-SWR-050]
+  IO-002: [DEMO-SWR-051]
+  IO-003: [DEMO-SWR-050]
+  IO-004: [DEMO-SWR-051]
+  IO-005: [DEMO-SWR-050]
+  IO-006: [DEMO-SWR-052]
   FM-002: [DEMO-SWR-020]
   FM-003: [DEMO-SWR-020]
   FM-005: [DEMO-SWR-021]

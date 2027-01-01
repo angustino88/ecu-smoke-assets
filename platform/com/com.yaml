@@ -238,6 +238,17 @@ tests:
                 {message: "${row.message}", signal: "${row.signal}", equals: "${item.expected}",
                  tolerance: 0.01, within: "${tolerance}"}
 
+  - id: COM-017
+    title: The bus has no error frames
+    level: smoke
+    objective: >-
+      CAN repeats a broken frame, so the signals look right and only the load goes up. Finds a wrong
+      bit rate or sample point, and a bad cable or resistor of the bench.
+    methods: [interface]
+    design: [error-guessing]
+    steps:
+      - can.errors: {time: "${run_time}"}
+
 blocks:
   com.reject:
     description: "Every message has an error: ${input.error}"

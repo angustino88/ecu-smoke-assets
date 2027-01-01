@@ -8,6 +8,7 @@ components:
   FM: Failure Management
   DIAG: Diagnostic
   RES: Resources
+  IO: Pins and peripherals
 gate: BASE
 before_each:
   - use: ecu.start

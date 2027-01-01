@@ -13,5 +13,13 @@ devices:
     lines:
       CANH_CANL_SHORT: {activate: A0 01 01 A2, release: A0 01 00 A1}
       WAKEUP: {activate: A0 02 01 A3, release: A0 02 00 A2}
+  pins:
+    driver: simulated-io                # a real bench has ni-daqmx here, with the same types
+    lines:
+      DOOR_SWITCH: {type: digital-output}
+      LOW_BEAM: {type: digital-input}
+      TEMPERATURE: {type: analog-output, unit: V}
+      FAN: {type: pwm-input}
+      WHEEL: {type: pwm-output}
 rails:
   KL30: {device: dp832, channel: 1, voltage: 13.5, current: 3.0, min_voltage: 0, max_voltage: 16}

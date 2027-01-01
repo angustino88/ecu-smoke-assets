@@ -6,6 +6,8 @@ buses:
     interface: vector
     channel: 0
     bitrate: 500000
+    # fd: true                          # CAN FD, with the bit rate for the data
+    # data_bitrate: 2000000
     options: {app_name: ECU-Smoke}      # as in the Vector Hardware Manager. Or: {serial: 585416}
 devices:
   trace32: {driver: trace32, host: localhost, port: 20000}      # RCL=NETASSIST needs protocol: UDP
@@ -23,7 +25,25 @@ devices:
     driver: ni-daqmx
     lines:
       IGNITION: {channel: Dev1/port0/line0, type: digital-output}
-      LAMP: {channel: Dev1/ai0, type: analog-input, max: 10}
+      # value = volts * factor + offset. Here a divider with 30 kOhm and 10 kOhm
+      LAMP: {channel: Dev1/ai0, type: analog-input, max: 10, factor: 4}
+      TEMPERATURE: {channel: Dev1/ao0, type: analog-output, max: 5}
+      # PWM needs a device with counters for it, such as USB-6341. A USB-6001 cannot.
+      WHEEL: {channel: Dev1/ctr0, type: pwm-output}
+      FAN: {channel: Dev1/ctr1, type: pwm-input, min_frequency: 50, max_frequency: 1000}
+  # Each device with SCPI commands: the commands are here, so a new model needs no code
+  meter:
+    driver: scpi-io
+    address: TCPIP::192.168.10.21::INSTR
+    identity: 34465A
+    lines:
+      LAMP_CURRENT: {read: "MEAS:CURR:DC?", unit: A}
+  load:
+    driver: scpi-io
+    address: TCPIP::192.168.10.22::INSTR
+    identity: IT8512
+    lines:
+      MOTOR_LOAD: {set: "CURR {value}", activate: INP ON, release: INP OFF, max: 5, unit: A}
   flash_pc:
     driver: ssh
     host: 192.168.10.30
@@ -32,7 +52,7 @@ devices:
 # What measures here, for the report and for an audit. All numbers are examples.
 equipment:
   dp832: {about: Rigol DP832 power supply, serial: DP8C000000000, certificate: CAL-0001, calibrated_until: 2026-06-30}
-  ni: {about: NI USB-6001 analog inputs, serial: 01A2B3C4, certificate: CAL-0002, calibrated_until: 2026-06-30}
+  ni: {about: NI USB-6341 analog and PWM lines, serial: 01A2B3C4, certificate: CAL-0002, calibrated_until: 2026-06-30}
   relays: {about: USB relay module. It measures nothing}
 # A voltage outside of these limits is never sent to the supply. BASE-007 goes down to 0 V: decide for
 # your ECU whether that is allowed.

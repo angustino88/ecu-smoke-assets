@@ -218,3 +218,71 @@ lists:
     fields:
       variable: {type: variable, needed: true, about: Variable with the bytes that were never used}
       min_free: {type: number, needed: true, about: Reserve in bytes}
+
+  digital_inputs:
+    about: Digital pins that the ECU reads
+    fields:
+      line: {type: line, needed: true, about: Output of the bench that drives the pin}
+      variable: {type: variable, needed: true, about: Variable of the software for it}
+      active: {type: number, needed: true, about: Its value while the line is active}
+      normal: {type: number, needed: true, about: Its value while the line is released}
+      debounce: {type: time, default: 0ms, about: Time until the software believes the pin}
+
+  digital_outputs:
+    about: Digital pins that the ECU drives
+    fields:
+      override: {type: variable, needed: true, about: Variable to change. It must be in `writable`}
+      value: {type: number, needed: true, about: Value to write}
+      line: {type: line, needed: true, about: Input of the bench that measures the pin}
+      level: {type: count, needed: true, max: 1, about: 1 or 0 for the written value}
+      level_normal: {type: count, needed: true, max: 1, about: 1 or 0 before it}
+
+  analog_inputs:
+    about: Pins of the ADC
+    fields:
+      line: {type: line, needed: true, about: Analog output of the bench at the pin}
+      variable: {type: variable, needed: true, about: Variable with the result}
+      tolerance: {type: number, needed: true, min: 0, about: "Of ADC, divider and bench together"}
+      filter: {type: time, default: 0ms, about: Time until the filter of the software has settled}
+      values:
+        type: rows
+        needed: true
+        about: The lowest and the highest voltage that the pin has in the vehicle, and one between
+        fields:
+          value: {type: number, needed: true, about: Voltage at the pin}
+          expected: {type: number, needed: true, about: Value of the variable for it}
+
+  pwm_outputs:
+    about: Pins where the ECU sends a PWM signal
+    fields:
+      override: {type: variable, needed: true, about: Variable to change. It must be in `writable`}
+      line: {type: line, needed: true, about: PWM input of the bench that measures the pin}
+      frequency: {type: number, unit: Hz, min: 0, needed: true}
+      values:
+        type: rows
+        needed: true
+        about: Two values are the least. One of them not 50 %, which is the same upside down
+        fields:
+          value: {type: number, needed: true, about: Value to write}
+          duty: {type: number, unit: "%", min: 1, max: 99, needed: true}
+
+  frequency_inputs:
+    about: Pins where the ECU measures a frequency, such as that of a speed sensor
+    fields:
+      line: {type: line, needed: true, about: PWM output of the bench at the pin}
+      variable: {type: variable, needed: true, about: Variable with the result}
+      tolerance: {type: number, needed: true, min: 0, about: In the unit of the variable}
+      filter: {type: time, default: 0ms, about: Time until the filter of the software has settled}
+      values:
+        type: rows
+        needed: true
+        about: The lowest and the highest frequency, and one between
+        fields:
+          frequency: {type: number, unit: Hz, min: 0, needed: true}
+          expected: {type: number, needed: true, about: Value of the variable for it}
+
+  peripherals:
+    about: Drivers with an error counter, such as those for SPI, I2C, LIN, ADC and EEPROM
+    fields:
+      errors: {type: variable, needed: true, about: Variable that counts the errors}
+      max: {type: number, default: 0, min: 0, about: So many are right after a start}

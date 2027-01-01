@@ -43,6 +43,13 @@ DEFECTS = {
     "clips-signals": ["COM-015"],
     "mixes-up-states": ["COM-016"],
     "no-fault-state": ["FM-014"],
+    "error-frames": ["COM-017"],
+    "stuck-input": ["IO-001"],
+    "dead-output": ["IO-002"],
+    "wrong-adc": ["IO-003"],
+    "wrong-pwm-frequency": ["IO-004"],
+    "wrong-pwm-input": ["IO-005"],
+    "peripheral-errors": ["IO-006"],
 }
 # Tests of the customer layer run with the project that uses it
 CUSTOMER = {
