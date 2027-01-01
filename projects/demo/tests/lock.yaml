@@ -5,6 +5,9 @@ tests:
     component: BCM
     level: smoke
     objective: Example of a project test.
+    methods: [interface]
+    design: [equivalence-classes]
+    references: [DEMO-SWR-011]
     steps:
       - can.signal: {message: BodyCmd, signal: LockReq, value: 1}
       - t32.expect: {variable: Lock_Request, equals: 1, within: 200ms}
@@ -14,6 +17,9 @@ tests:
     component: BCM
     level: smoke
     objective: Example of a recording. It also finds a request that is there only for a moment.
+    methods: [interface]
+    design: [functional-dependencies]
+    references: [DEMO-SWR-011]
     steps:
       - t32.record: {variables: [Vehicle_Speed, Lock_Request], period: 5ms}
       - can.signal: {message: VehicleSpeed, signal: Speed, value: 50}

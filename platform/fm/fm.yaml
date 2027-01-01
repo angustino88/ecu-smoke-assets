@@ -5,6 +5,9 @@ tests:
     title: No unexpected DTC is active after start
     level: smoke
     objective: Finds faults of the software or of the bench before they hide others.
+    methods: [requirements]
+    design: [error-guessing]
+    references: ["ISO 14229-1: service 0x19"]
     steps:
       - uds.clear_dtc:
       - use: ecu.start
@@ -15,6 +18,8 @@ tests:
     title: A fault sets its DTC after the debounce time, and confirms it after the defined cycles
     smoke_if: smoke
     objective: The main function of every monitor.
+    methods: [fault-injection]
+    design: [requirements-analysis]
     references: ["AUTOSAR DEM: DemDebounceTimeFailedThreshold, DemEventConfirmationThreshold"]
     for_each: faults
     steps:
@@ -23,6 +28,8 @@ tests:
   - id: FM-003
     title: A fault shorter than the debounce time sets no DTC
     objective: A short disturbance must not bring a car to the workshop.
+    methods: [fault-injection]
+    design: [boundary-values]
     references: ["AUTOSAR DEM: DemDebounceTimeFailedThreshold"]
     for_each: faults
     steps:
@@ -37,6 +44,9 @@ tests:
   - id: FM-004
     title: When the fault is gone, "test failed" clears and "confirmed" stays
     objective: The workshop must still see a fault that comes and goes.
+    methods: [fault-injection]
+    design: [requirements-analysis]
+    references: ["ISO 14229-1: DTC status bits 0 and 3"]
     for_each: faults
     steps:
       - use: fault.confirm
@@ -48,6 +58,9 @@ tests:
   - id: FM-005
     title: A confirmed DTC survives a power cycle
     objective: Checks that the fault memory is kept without power.
+    methods: [fault-injection]
+    design: [operational-use-cases]
+    references: ["ISO 14229-1: DTC status bit 3"]
     for_each: faults
     steps:
       - use: fault.confirm
@@ -58,6 +71,9 @@ tests:
   - id: FM-006
     title: The freeze frame holds the correct data
     objective: The workshop needs the conditions in which the fault has happened.
+    methods: [fault-injection]
+    design: [requirements-analysis]
+    references: ["ISO 14229-1: service 0x19, sub-function 0x04"]
     for_each: faults
     steps:
       - use: fault.confirm
@@ -66,6 +82,8 @@ tests:
   - id: FM-007
     title: The fault reaction starts and ends correctly
     objective: The safe state must come with the fault, and the function must return after it.
+    methods: [fault-injection]
+    design: [requirements-analysis]
     for_each: faults
     steps:
       - t32.expect: {variable: "${row.reaction.variable}", equals: "${row.reaction.normal}"}
@@ -81,6 +99,8 @@ tests:
   - id: FM-008
     title: A monitor stays quiet when its conditions are not met
     objective: Low voltage, for example, must not cause faults of other parts.
+    methods: [fault-injection]
+    design: [functional-dependencies]
     references: ["AUTOSAR DEM: enable conditions"]
     for_each: faults
     steps:
@@ -96,6 +116,9 @@ tests:
     title: Clearing removes the DTC, and it returns only if the fault is still there
     smoke_if: smoke
     objective: The workshop checks a repair in this way.
+    methods: [fault-injection]
+    design: [operational-use-cases]
+    references: ["ISO 14229-1: service 0x14"]
     for_each: faults
     steps:
       - use: fault.confirm
@@ -112,6 +135,8 @@ tests:
   - id: FM-010
     title: A DTC ages out after the defined number of cycles, counted from when it has healed
     objective: An old fault that never came back must leave the memory.
+    methods: [fault-injection]
+    design: [boundary-values]
     references: ["AUTOSAR DEM: DemAgingCycleCounterThreshold"]
     for_each: faults
     timeout: 60min
@@ -127,6 +152,8 @@ tests:
   - id: FM-011
     title: The warning request switches off after the defined number of cycles without the fault
     objective: The warning lamp must go out by itself.
+    methods: [fault-injection]
+    design: [boundary-values]
     references: ["AUTOSAR DEM: DemIndicatorHealingCycleCounterThreshold"]
     for_each: faults
     timeout: 30min
@@ -142,6 +169,8 @@ tests:
   - id: FM-012
     title: When the fault memory is full, a more important fault replaces a less important one
     objective: The most important faults must be in the memory.
+    methods: [fault-injection]
+    design: [boundary-values]
     references: ["AUTOSAR DEM: DemEventDisplacementStrategy"]
     for_each: displacement
     steps:
@@ -162,6 +191,9 @@ tests:
   - id: FM-013
     title: A new cycle sets the "not completed this cycle" bit until the monitor has run
     objective: The bit tells the workshop whether "no fault" was really tested.
+    methods: [fault-injection]
+    design: [functional-dependencies]
+    references: ["ISO 14229-1: DTC status bit 6"]
     for_each: faults
     steps:
       - uds.dtc:
@@ -181,6 +213,8 @@ tests:
     objective: >-
       Shows where the way is broken. Without the internal state, the monitor has not found the fault.
       With it but without the DTC, the fault memory is wrong.
+    methods: [fault-injection]
+    design: [functional-dependencies]
     for_each: faults
     steps:
       - uds.clear_dtc:

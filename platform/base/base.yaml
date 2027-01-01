@@ -3,6 +3,8 @@ tests:
     title: The ECU starts after power on, within the start time
     level: smoke
     objective: Without this, no other test says anything about the ECU.
+    methods: [requirements]
+    design: [requirements-analysis]
     precondition: The ECU is off.
     before_each: false
     steps:
@@ -15,6 +17,8 @@ tests:
     title: The flashed software version matches the build
     level: smoke
     objective: Finds an ECU that still has the software of an older run.
+    methods: [requirements]
+    design: [requirements-analysis]
     data: {build.sw_version: Version of the build}
     steps:
       - uds.read: {did: "${version_did}", text_equals: "${build.sw_version}"}
@@ -23,6 +27,8 @@ tests:
     title: The supply current stays within limits
     level: smoke
     objective: Finds short circuits and loads that are switched on by mistake.
+    methods: [resource-usage]
+    design: [requirements-analysis]
     steps:
       - power.expect:
           {rail: "${supply_rail}", quantity: current, min: "${current_min}", max: "${current_max}",
@@ -32,6 +38,8 @@ tests:
     title: No reset or exception happens while it runs
     level: smoke
     objective: Finds resets that are too short to be seen from outside.
+    methods: [requirements]
+    design: [error-guessing]
     steps:
       - t32.cpu: expect_running
       - t32.read: {variable: "${reset_counter}", save: resets}
@@ -41,6 +49,8 @@ tests:
   - id: BASE-005
     title: It starts after each of several power cycles
     objective: Finds a start that fails only sometimes.
+    methods: [requirements]
+    design: [operational-use-cases, error-guessing]
     steps:
       - repeat:
           times: "${power_cycles}"
@@ -50,6 +60,8 @@ tests:
   - id: BASE-006
     title: The ECU works at its lowest and highest supply voltage
     objective: An ECU that is fine at 13.5 V can still fail on a cold morning.
+    methods: [requirements]
+    design: [boundary-values]
     precondition: The ECU is powered and communicates. The bench file allows the voltages for the rail.
     for_each: supply_voltages
     steps:
@@ -63,6 +75,8 @@ tests:
   - id: BASE-007
     title: The ECU starts again after its supply has dropped slowly and come back
     objective: A battery that gets weak must not leave an ECU that hangs until somebody disconnects it.
+    methods: [fault-injection]
+    design: [operational-use-cases]
     precondition: The ECU is powered and communicates. The bench file allows the lowest voltage.
     references: ["ISO 16750-2: slow decrease and increase of supply voltage"]
     steps:

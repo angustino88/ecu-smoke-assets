@@ -4,7 +4,7 @@
 project: demo-oem-a
 title: Demo body controller for OEM A
 layers: [../../customers/oem-a]
-platform_tests: ">=1.2,<2"
+platform_tests: ">=1.4,<2"
 build: {sw_version: 1.4.2}
 
 buses:

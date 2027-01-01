@@ -26,7 +26,15 @@ jobs:
             ecu-smoke validate -t platform -p "$file" -b benches/simulation.yaml
             echo "::endgroup::"
           done
-      - run: ecu-smoke run -t platform -p projects/demo/project.yaml -b benches/simulation.yaml -o results/demo
+      # A platform test often has no requirement of its own. The projects name them.
+      - run: ecu-smoke lint -t platform --ignore references
+      - run: ecu-smoke lint -t platform -p projects/demo/project.yaml --ignore owner
+      - name: Every requirement has a test
+        run: |
+          for name in demo demo-oem-a; do
+            ecu-smoke trace -t platform -p projects/$name/project.yaml -b benches/simulation.yaml -o trace-$name.md
+          done
+      - run: ecu-smoke run -t platform -p projects/demo/project.yaml -b benches/simulation.yaml -o results/demo --release
       - run: ecu-smoke run -t platform -p projects/demo-oem-a/project.yaml -b benches/simulation.yaml -o results/demo-oem-a
       - run: python tools/check_defects.py
       - uses: actions/upload-artifact@v4

@@ -16,6 +16,8 @@ tests:
     component: OEMA
     level: smoke
     objective: The plant refuses an ECU whose part number has a typing error.
+    methods: [requirements]
+    design: [requirements-analysis]
     references: [OEMA-0410]
     steps:
       - use: oema.part_number
@@ -25,6 +27,8 @@ tests:
     component: OEMA
     replaces: COM-009
     objective: ECUs of OEM A have no wake-up line, and one that wakes up by itself empties the battery.
+    methods: [requirements]
+    design: [operational-use-cases]
     references: [OEMA-0305]
     steps:
       - can.restbus: stop

@@ -1,0 +1,20 @@
+ID,Title,ASIL
+DEMO-SWR-001,The ECU sends its first message within 800 ms after power on,QM
+DEMO-SWR-002,The ECU reports its software version,QM
+DEMO-SWR-003,The ECU takes between 0.05 A and 2.5 A while it runs,QM
+DEMO-SWR-004,The software runs without a reset that nobody has asked for,B
+DEMO-SWR-005,The ECU works from 8.5 V to 16 V and starts again after the supply was too low,A
+DEMO-SWR-010,Each message is sent with the cycle time of the CAN database,QM
+DEMO-SWR-011,Received signals reach the software with the right value over their whole range,B
+DEMO-SWR-012,Sent signals show the value of the software,B
+DEMO-SWR-013,Messages with end-to-end protection are protected and wrong ones are rejected,B
+DEMO-SWR-014,A missing message leads to the substitute value until the message returns,B
+DEMO-SWR-015,The ECU sends again after bus-off with the waiting times of the network specification,A
+DEMO-SWR-016,The ECU sleeps without network messages and takes at most 10 mA then,QM
+DEMO-SWR-017,The ECU sends only messages of the database and keeps the bus load within its limit,QM
+DEMO-SWR-020,A fault sets its DTC after the debounce time and not before,B
+DEMO-SWR-021,A confirmed DTC and its freeze frame stay in the memory without power,QM
+DEMO-SWR-022,The lock motor switches off when its current is too high,B
+DEMO-SWR-030,The ECU changes its diagnostic session and answers within P2,QM
+DEMO-SWR-031,Writing needs security access and the key cannot be found by trying,QM
+DEMO-SWR-040,The CPU load and every stack keep a reserve,QM

@@ -42,9 +42,19 @@ adjust:
     level: smoke
     values: {power_cycles: 5}
 
-# Only the IDs. The requirements themselves stay in the tool of the customer.
+# The requirements stay in the tool of the customer. This is an export of it, with invented content. Only
+# those that the smoke test has to check count.
+requirements:
+  oem-a:
+    file: requirements/oem-a.csv
+    ids: OEMA-*
+    columns: {title: Summary}
+    only: {Verified by: [Smoke test]}
 references:
   BASE-001: [OEMA-0101]
   COM-008: [OEMA-0230]
+# What OEM A wants to see before it takes a build. A project can add deviations, each with a reason and
+# the name of who has accepted it.
+release: {level: full, requirements: true, approved: true, calibrated: true}
 reference_links:
   OEMA-*: https://requirements.example.com/oem-a/*

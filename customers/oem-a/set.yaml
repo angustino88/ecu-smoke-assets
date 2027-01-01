@@ -1,8 +1,8 @@
 # Example of a customer layer: what all projects for one customer share. It stands between the platform
 # tests of the base team and the projects.
 name: Customer tests OEM A
-version: 1.0.0
+version: 1.1.0
 team: Customer team OEM A
-needs: {platform: ">=1.2,<2"}
+needs: {platform: ">=1.4,<2"}
 components:
   OEMA: Requirements of OEM A
