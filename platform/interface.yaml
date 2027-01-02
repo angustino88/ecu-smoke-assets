@@ -1,0 +1,292 @@
+# What the platform tests need from a customer layer or a project. This is their interface: with the
+# types, a mistake is found before a run, and `ecu-smoke new` and the web page know what to ask for.
+#
+# A default is only here if it is right for most ECUs. Everything else stays open on purpose, and its
+# test is shown as "not set up". Changing a name or taking one away needs a new major version.
+parameters:
+  # All tests
+  start_message: {type: message, about: Message that the ECU sends first}
+  start_time: {type: time, about: Longest time from power on until this message}
+  tolerance:
+    {type: time, default: 200ms, max: 2, about: "Time for the PC, the CAN interface and the debugger"}
+  supply_rail: {type: rail, default: KL30, about: Rail of the bench that supplies the ECU}
+
+  # BASE
+  version_did: {type: did, default: 0xF195, about: Identifier with the software version}
+  current_min: {type: number, unit: A, min: 0, about: Lowest current while the ECU runs}
+  current_max: {type: number, unit: A, min: 0, about: Highest current while the ECU runs}
+  reset_counter: {type: variable, about: Variable that counts resets and exceptions}
+  run_time: {type: time, default: 10s, about: How long to watch a value that must stay right}
+  power_cycles: {type: count, default: 10, min: 1, about: Number of starts one after the other}
+  drop_voltage: {type: number, unit: V, min: 0, default: 0, about: End of the slow drop}
+  drop_time: {type: time, default: 10s, about: "Time for the drop, and again for the return"}
+
+  # COM
+  cycle_tolerance:
+    {type: number, min: 0.01, max: 0.5, default: 0.1, about: "Of the mean cycle time: 0.1 is 10 %"}
+  bus_load_max: {type: number, unit: "%", min: 1, max: 100, about: "Highest load, with all messages"}
+  allowed_ids: {default: [], about: "IDs that the ECU may also send, such as those of XCP"}
+  short_line: {type: line, default: CANH_CANL_SHORT, about: Relay between CAN high and CAN low}
+  bus_off_short: {type: time, about: First waiting time after bus-off}
+  bus_off_long: {type: time, about: Waiting time after several tries}
+  bus_off_until_long:
+    {type: time, about: How long the short circuit must last until the long time is used}
+  sleep_time: {type: time, about: Time from the last network message until sleep}
+  sleep_current_max: {type: number, unit: A, min: 0, about: Highest current while the ECU sleeps}
+  wake_time: {type: time, about: Time from waking up until the first message}
+  wake_line: {type: line, about: Line of the bench that wakes the ECU up}
+
+  # FM
+  settle_time: {type: time, about: Time until all monitors have run}
+  allowed_dtcs: {type: dtcs, default: [], about: DTCs that the bench always causes}
+
+  # DIAG
+  session_did: {type: did, default: 0xF186, about: Identifier of the active session}
+  session_timeout: {type: time, default: 5s, about: "S3 time, after which the session ends"}
+  unknown_did: {type: did, about: Identifier that the ECU does not have}
+  unknown_service: {type: bytes, about: "Request with a service that the ECU does not have: BA 00"}
+  security_level: {type: count, default: 1, min: 1, about: Sub-function that requests the seed}
+  key_attempts: {type: count, default: 3, min: 1, about: Wrong keys until the ECU makes you wait}
+  key_delay: {type: time, about: How long it makes you wait}
+  protected_did: {type: did, about: Identifier that needs security for writing}
+  recording:
+    type: group
+    about: A fault for the test of the DTC recording
+    fields:
+      dtc: {type: dtc, needed: true}
+      debounce: {type: time, needed: true}
+      inject: {type: steps, needed: true, about: Steps that make the fault}
+
+  # RES
+  cpu_load: {type: variable, about: Variable with the CPU load}
+  cpu_load_max: {type: number, about: "Highest value of this variable, in its own unit"}
+
+lists:
+  supply_voltages:
+    about: Voltages at which the ECU must work, such as the lowest and the highest one
+    fields:
+      voltage: {type: number, unit: V, min: 0, needed: true}
+  supply_profiles:
+    about: Supply voltages over time at which the ECU must go on, such as the start of an engine
+    fields:
+      points: {needed: true, about: "Time and voltage of each point: [[0s, 13.5], [100ms, 7], [1s, 13.5]]"}
+
+  messages_sent:
+    about: "Messages of the ECU. {from_bus: body, direction: sent} takes them from the database"
+    fields:
+      bus: {type: text}
+      message: {type: message, needed: true}
+      cycle: {type: time}
+
+  protected_sent:
+    about: "Messages with end-to-end protection. {from_bus: body, direction: sent, protected: true}"
+    fields:
+      bus: {type: text}
+      message: {type: message, needed: true}
+
+  signals_received:
+    about: Signals that the ECU receives, and the variable of the software where they arrive
+    fields:
+      message: {type: message, needed: true}
+      signal: {type: signal, needed: true}
+      value: {type: number, needed: true, about: Sent value}
+      variable: {type: variable, needed: true}
+      expected: {type: number, needed: true, about: Value of the variable for the sent value}
+      timeout: {type: time, about: Time without the message until the substitute value counts}
+      first_timeout: {type: time, about: The same after the start}
+      substitute: {type: number, about: Value of the variable after the timeout}
+      invalid_raw: {type: count, about: Raw value that says that there is no valid one}
+      invalid_result: {type: number, about: Value of the variable then}
+      timeout_dtc: {type: dtc, about: DTC of the missing message}
+      values:
+        type: rows
+        about: "More values: lowest, middle, highest. Each one different from the one before"
+        fields:
+          value: {type: number, needed: true, about: Sent value}
+          expected: {type: number, needed: true, about: Value of the variable for it}
+  protected_received:
+    about: Received signals in messages with end-to-end protection
+    fields:
+      message: {type: message, needed: true}
+      signal: {type: signal, needed: true}
+      value: {type: number, needed: true, about: Sent value}
+      variable: {type: variable, needed: true}
+      expected: {type: number, needed: true, about: Value of the variable for the sent value}
+      timeout: {type: time, about: Time without a correct message until the substitute value counts}
+      substitute: {type: number, about: Value of the variable then}
+
+  signals_sent:
+    about: Variables of the software, and the signal where they appear
+    fields:
+      override: {type: variable, needed: true, about: Variable to change}
+      value: {type: number, needed: true, about: Value to write}
+      message: {type: message, needed: true}
+      signal: {type: signal, needed: true}
+      expected: {type: number, needed: true, about: Value of the signal for the written one}
+      values:
+        type: rows
+        about: "More values, such as every state. Each one different from the one before"
+        fields:
+          value: {type: number, needed: true, about: Value to write}
+          expected: {type: number, needed: true, about: Value of the signal for it}
+
+  faults:
+    about: One row for each fault that a monitor of the ECU finds
+    fields:
+      dtc: {type: dtc, needed: true}
+      inject: {type: steps, needed: true, about: Steps that make the fault}
+      remove: {type: steps, about: Steps that take it away}
+      smoke: {type: flag, default: false, about: This fault is part of the smoke tests}
+      debounce: {type: time, about: Time until the DTC is set}
+      confirm: {type: count, min: 1, about: Cycles with the fault until the DTC is confirmed}
+      heal: {type: count, min: 1, about: Cycles without the fault until it has healed}
+      age: {type: count, min: 1, about: Cycles after that until the DTC leaves the memory}
+      conditions_off: {type: steps, about: "Steps after which the monitor must not run"}
+      conditions_on: {type: steps, about: Steps after which it runs again}
+      state:
+        type: group
+        about: Where the monitor keeps its result, before the DTC is set
+        fields:
+          variable: {type: variable, needed: true}
+          active: {type: number, needed: true, about: Its value with the fault}
+          normal: {type: number, needed: true, about: Its value without the fault}
+      reaction:
+        type: group
+        about: What the software does while the fault is there
+        fields:
+          variable: {type: variable, needed: true}
+          active: {type: number, needed: true, about: Its value with the fault}
+          normal: {type: number, needed: true, about: Its value without the fault}
+      freeze_frame:
+        type: rows
+        about: Data that the ECU keeps with the DTC
+        fields:
+          did: {type: did, needed: true}
+          length: {type: count, about: Bytes}
+          equals: {type: bytes}
+          min: {type: number}
+          max: {type: number}
+
+  displacement:
+    about: "A full fault memory, and a more important fault that replaces another one"
+    fields:
+      fill: {type: steps, needed: true, about: Steps that fill the memory}
+      replaced: {type: dtc, needed: true, about: DTC that has to leave}
+      dtc: {type: dtc, needed: true, about: DTC of the important fault}
+      inject: {type: steps, needed: true, about: Steps that make it}
+      debounce: {type: time, needed: true}
+      confirm: {type: count, needed: true, min: 1}
+
+  identifiers:
+    about: Identifiers that can be read. From ODX or PDX, if there is one
+    fields:
+      did: {type: did, needed: true}
+      length: {type: count, needed: true, about: Bytes}
+
+  writable_identifiers:
+    about: "Identifiers that a tester can write. They must also be in `writable`"
+    fields:
+      did: {type: did, needed: true}
+      data: {type: bytes, needed: true, about: Value to write}
+      level: {type: count, needed: true, about: Security level}
+
+  routines:
+    about: "Routines that a tester can start. They must also be in `writable`"
+    fields:
+      routine: {type: did, needed: true}
+      data: {type: bytes, default: "", about: Data of the request}
+      result: {type: bytes, needed: true}
+
+  requests_not_in_default:
+    about: Requests that the default session does not allow
+    fields:
+      request: {type: bytes, needed: true}
+
+  timed_requests:
+    about: Requests whose answer must come in time
+    fields:
+      request: {type: bytes, needed: true}
+      max_time: {type: time, needed: true, about: P2 with some ms for the bench}
+
+  outputs:
+    about: "Outputs that a tester can control. They must also be in `writable`"
+    fields:
+      did: {type: did, needed: true}
+      data_on: {type: bytes, needed: true}
+      variable: {type: variable, needed: true, about: Variable that shows the output}
+      value_on: {type: number, needed: true}
+      value_normal: {type: number, needed: true}
+
+  stacks:
+    about: Stacks of the software, one for each task or core
+    fields:
+      variable: {type: variable, needed: true, about: Variable with the bytes that were never used}
+      min_free: {type: number, needed: true, about: Reserve in bytes}
+
+  digital_inputs:
+    about: Digital pins that the ECU reads
+    fields:
+      line: {type: line, needed: true, about: Output of the bench that drives the pin}
+      variable: {type: variable, needed: true, about: Variable of the software for it}
+      active: {type: number, needed: true, about: Its value while the line is active}
+      normal: {type: number, needed: true, about: Its value while the line is released}
+      debounce: {type: time, default: 0ms, about: Time until the software believes the pin}
+
+  digital_outputs:
+    about: Digital pins that the ECU drives
+    fields:
+      override: {type: variable, needed: true, about: Variable to change. It must be in `writable`}
+      value: {type: number, needed: true, about: Value to write}
+      line: {type: line, needed: true, about: Input of the bench that measures the pin}
+      level: {type: count, needed: true, max: 1, about: 1 or 0 for the written value}
+      level_normal: {type: count, needed: true, max: 1, about: 1 or 0 before it}
+
+  analog_inputs:
+    about: Pins of the ADC
+    fields:
+      line: {type: line, needed: true, about: Analog output of the bench at the pin}
+      variable: {type: variable, needed: true, about: Variable with the result}
+      tolerance: {type: number, needed: true, min: 0, about: "Of ADC, divider and bench together"}
+      filter: {type: time, default: 0ms, about: Time until the filter of the software has settled}
+      values:
+        type: rows
+        needed: true
+        about: The lowest and the highest voltage that the pin has in the vehicle, and one between
+        fields:
+          value: {type: number, needed: true, about: Voltage at the pin}
+          expected: {type: number, needed: true, about: Value of the variable for it}
+
+  pwm_outputs:
+    about: Pins where the ECU sends a PWM signal
+    fields:
+      override: {type: variable, needed: true, about: Variable to change. It must be in `writable`}
+      line: {type: line, needed: true, about: PWM input of the bench that measures the pin}
+      frequency: {type: number, unit: Hz, min: 0, needed: true}
+      values:
+        type: rows
+        needed: true
+        about: Two values are the least. One of them not 50 %, which is the same upside down
+        fields:
+          value: {type: number, needed: true, about: Value to write}
+          duty: {type: number, unit: "%", min: 1, max: 99, needed: true}
+
+  frequency_inputs:
+    about: Pins where the ECU measures a frequency, such as that of a speed sensor
+    fields:
+      line: {type: line, needed: true, about: PWM output of the bench at the pin}
+      variable: {type: variable, needed: true, about: Variable with the result}
+      tolerance: {type: number, needed: true, min: 0, about: In the unit of the variable}
+      filter: {type: time, default: 0ms, about: Time until the filter of the software has settled}
+      values:
+        type: rows
+        needed: true
+        about: The lowest and the highest frequency, and one between
+        fields:
+          frequency: {type: number, unit: Hz, min: 0, needed: true}
+          expected: {type: number, needed: true, about: Value of the variable for it}
+
+  peripherals:
+    about: Drivers with an error counter, such as those for SPI, I2C, LIN, ADC and EEPROM
+    fields:
+      errors: {type: variable, needed: true, about: Variable that counts the errors}
+      max: {type: number, default: 0, min: 0, about: So many are right after a start}

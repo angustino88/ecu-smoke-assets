@@ -1,0 +1,6 @@
+ID;Summary;ASIL;Verified by
+OEMA-0101;The ECU sends its first message within 800 ms after power on;QM;Smoke test
+OEMA-0230;The ECU comes back after bus-off without a reset;A;Smoke test
+OEMA-0305;The ECU sleeps when the network is quiet, and only the network wakes it up;QM;Smoke test
+OEMA-0410;The ECU reports the part number of OEM A with a right check digit;QM;Smoke test
+OEMA-0520;The housing has the label of OEM A;QM;Inspection

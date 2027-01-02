@@ -1,0 +1,40 @@
+parameters:
+  part_number_did: {type: did, about: Identifier with the part number of OEM A}
+
+blocks:
+  oema.part_number:
+    description: Read the part number and check its last digit
+    steps:
+      - python.run:
+          function: python/part_number.py:check
+          arguments: {did: "${part_number_did}"}
+          title: Read the part number and compare its check digit
+
+tests:
+  - id: OEMA-DIAG-001
+    title: The part number is readable and its check digit is right
+    component: OEMA
+    level: smoke
+    objective: The plant refuses an ECU whose part number has a typing error.
+    methods: [requirements]
+    design: [requirements-analysis]
+    references: [OEMA-0410]
+    steps:
+      - use: oema.part_number
+
+  - id: OEMA-NM-001
+    title: The ECU goes to sleep, stays asleep, and wakes up by the network only
+    component: OEMA
+    replaces: COM-009
+    objective: ECUs of OEM A have no wake-up line, and one that wakes up by itself empties the battery.
+    methods: [requirements]
+    design: [operational-use-cases]
+    references: [OEMA-0305]
+    steps:
+      - can.restbus: stop
+      - can.silent: {within: "${sleep_time} + ${tolerance}", holds: 2s}
+      - power.expect: {rail: "${supply_rail}", quantity: current, max: "${sleep_current_max}", within: 1s}
+      - can.restbus: start
+      - can.expect: {message: "${start_message}", within: "${wake_time}"}
+    teardown:
+      - can.restbus: start

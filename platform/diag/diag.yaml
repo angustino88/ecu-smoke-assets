@@ -3,8 +3,9 @@ tests:
     title: Sessions change as allowed
     level: smoke
     objective: Most services need another session than the default one.
+    methods: [requirements]
+    design: [requirements-analysis]
     references: ["ISO 14229-1: service 0x10"]
-    data: {session_did: "Identifier of the active session, 0xF186"}
     steps:
       - uds.session: extended
       - uds.read: {did: "${session_did}", equals: "03"}
@@ -14,8 +15,9 @@ tests:
   - id: DIAG-002
     title: The session returns to default without TesterPresent, and stays with it
     objective: An ECU must not stay in a special session after the tester has left.
+    methods: [requirements]
+    design: [boundary-values]
     references: ["ISO 14229-1: services 0x10, 0x3E", "AUTOSAR DCM: S3 server time"]
-    data: {session_timeout: "S3 time, 5s in most ECUs"}
     steps:
       - uds.session: {type: extended, keep_alive: true}
       - wait: ${session_timeout} * 1.5
@@ -27,6 +29,9 @@ tests:
   - id: DIAG-003
     title: The ECU resets and answers again
     level: smoke
+    objective: Flashing and repairs end with a reset, and the ECU must come back without the battery.
+    methods: [requirements]
+    design: [operational-use-cases]
     references: ["ISO 14229-1: service 0x11"]
     steps:
       - uds.session: extended
@@ -37,26 +42,31 @@ tests:
   - id: DIAG-004
     title: An identifier can be read and has the correct length
     level: smoke
+    objective: A tester reads the data by its length, so a wrong length shows wrong values.
+    methods: [interface]
+    design: [requirements-analysis]
     references: ["ISO 14229-1: service 0x22"]
     for_each: identifiers
-    data: {identifiers: "name, did, length. From ODX or PDX, if there is one"}
     steps:
       - uds.read: {did: "${row.did}", length: "${row.length}"}
 
   - id: DIAG-005
     title: An unknown identifier gets response code 0x31
     level: smoke
+    objective: A tester must see that the ECU does not have the data, and not get something else.
+    methods: [requirements]
+    design: [equivalence-classes]
     references: ["ISO 14229-1: service 0x22"]
-    data: {unknown_did: Identifier that the ECU does not have}
     steps:
       - uds.read: {did: "${unknown_did}", code: 0x31}
 
   - id: DIAG-006
     title: A written value can be read back and survives a power cycle
     objective: Checks that the ECU stores the value, and not only accepts it.
+    methods: [requirements]
+    design: [operational-use-cases]
     references: ["ISO 14229-1: service 0x2E"]
     for_each: writable_identifiers
-    data: {writable_identifiers: "name, did, data, level"}
     steps:
       - uds.read: {did: "${row.did}", save: before}
       - use: {block: uds.unlocked, level: "${row.level}"}
@@ -70,9 +80,11 @@ tests:
 
   - id: DIAG-007
     title: Writing without security access gets 0x33
+    objective: Nobody may change the ECU without the key.
+    methods: [requirements]
+    design: [equivalence-classes]
     references: ["ISO 14229-1: services 0x27, 0x2E"]
     for_each: writable_identifiers
-    data: {writable_identifiers: "name, did, data, level"}
     steps:
       - uds.session: extended
       - uds.read: {did: "${row.did}", save: before}
@@ -81,16 +93,19 @@ tests:
   - id: DIAG-008
     title: The correct key unlocks
     level: smoke
+    objective: Without access, the plant and the workshop cannot write anything.
+    methods: [requirements]
+    design: [requirements-analysis]
     references: ["ISO 14229-1: service 0x27"]
-    data: {security_level: "Sub-function that requests the seed, such as 1"}
     steps:
       - use: {block: uds.unlocked, level: "${security_level}"}
 
   - id: DIAG-009
     title: A wrong key gets 0x35, and repeated tries get 0x36, then 0x37
     objective: Nobody may find the key by trying.
+    methods: [requirements]
+    design: [boundary-values, error-guessing]
     references: ["AUTOSAR DCM: DcmDspSecurityNumAttDelay, DcmDspSecurityDelayTime"]
-    data: {key_attempts: Wrong keys that are allowed, key_delay: Waiting time after them}
     steps:
       - use: {block: uds.unlocked, level: "${security_level}"}
       - use: ecu.start
@@ -106,9 +121,11 @@ tests:
 
   - id: DIAG-010
     title: A routine starts and returns its result
+    objective: The plant and the workshop use routines, such as a self test.
+    methods: [requirements]
+    design: [requirements-analysis]
     references: ["ISO 14229-1: service 0x31"]
     for_each: routines
-    data: {routines: "name, routine, data, result"}
     steps:
       - uds.session: extended
       - uds.routine: {routine: "${row.routine}", data: "${row.data}", result: "${row.result}"}
@@ -116,8 +133,9 @@ tests:
   - id: DIAG-011
     title: Communication and DTC recording switch off and on again
     objective: Both are needed while other ECUs are flashed.
+    methods: [requirements]
+    design: [operational-use-cases]
     references: ["ISO 14229-1: services 0x28, 0x85"]
-    data: {recording: "A fault for this test: dtc, debounce, inject"}
     steps:
       - uds.clear_dtc:
       - uds.session: extended
@@ -137,8 +155,10 @@ tests:
   - id: DIAG-012
     title: An unknown service gets 0x11 and a wrong length gets 0x13
     level: smoke
+    objective: A request that makes no sense must get a clear answer and must not disturb the ECU.
+    methods: [interface]
+    design: [equivalence-classes]
     references: ["ISO 14229-1: negative response codes"]
-    data: {unknown_service: "Request with a service that the ECU does not have, such as BA 00"}
     steps:
       - uds.raw: {request: "${unknown_service}", code: 0x11}
       - uds.raw: {request: 22 F1, code: 0x13}
@@ -146,9 +166,11 @@ tests:
 
   - id: DIAG-013
     title: A service that the session does not allow gets 0x7F
+    objective: In the default session, a request must not do what only a tester in control may do.
+    methods: [requirements]
+    design: [equivalence-classes]
     references: ["ISO 14229-1: negative response codes"]
     for_each: requests_not_in_default
-    data: {requests_not_in_default: "name, request"}
     steps:
       - uds.session: default
       - uds.raw: {request: "${row.request}", code: 0x7F}
@@ -156,9 +178,10 @@ tests:
   - id: DIAG-014
     title: Response times stay within P2 and P2*
     objective: A tester gives up when the answer comes too late.
+    methods: [requirements]
+    design: [requirements-analysis]
     references: ["AUTOSAR DCM: DcmDspSessionP2ServerMax, DcmDspSessionP2StarServerMax"]
     for_each: timed_requests
-    data: {timed_requests: "name, request, max_time. P2 with some ms for the bench"}
     steps:
       - uds.session: extended
       - uds.raw: {request: "${row.request}", max_time: "${row.max_time}"}
@@ -166,6 +189,8 @@ tests:
   - id: DIAG-015
     title: A functional request is answered, but some response codes are not sent
     objective: Many ECUs receive this request, and those that do not know it must stay quiet.
+    methods: [interface]
+    design: [equivalence-classes]
     references: ["ISO 14229-1: functional addressing. Codes 0x11, 0x12, 0x31, 0x7E, 0x7F"]
     data: {uds.functional_id: CAN ID of functional requests}
     steps:
@@ -176,6 +201,9 @@ tests:
 
   - id: DIAG-016
     title: With the "suppress positive response" bit, the ECU acts but does not answer
+    objective: A tester keeps many ECUs in a session at once, and their answers would load the bus.
+    methods: [interface]
+    design: [requirements-analysis]
     references: ["ISO 14229-1: services 0x10, 0x3E"]
     steps:
       - uds.raw: {request: 3E 80, silent: true}
@@ -184,8 +212,10 @@ tests:
 
   - id: DIAG-017
     title: Security locks again when a non-default session changes or times out
+    objective: The next tester must not get the access of the one before.
+    methods: [requirements]
+    design: [functional-dependencies]
     references: ["AUTOSAR DCM: security level after a session change"]
-    data: {protected_did: "Identifier that needs security for writing"}
     steps:
       - uds.read: {did: "${protected_did}", save: before}
       - use: {block: uds.unlocked, level: "${security_level}"}
@@ -200,9 +230,11 @@ tests:
 
   - id: DIAG-018
     title: The tester takes over an output, and the ECU gets it back
+    objective: The workshop finds a broken lamp or motor in this way, and the function must work after it.
+    methods: [requirements]
+    design: [operational-use-cases]
     references: ["ISO 14229-1: service 0x2F"]
     for_each: outputs
-    data: {outputs: "name, did, data_on, variable, value_on, value_normal"}
     steps:
       - uds.session: extended
       - uds.io: {did: "${row.did}", action: adjust, data: "${row.data_on}"}

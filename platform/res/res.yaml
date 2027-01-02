@@ -1,0 +1,18 @@
+tests:
+  - id: RES-001
+    title: The CPU load stays within its limit
+    objective: Without a reserve, tasks miss their time as soon as something unusual happens.
+    methods: [resource-usage]
+    design: [requirements-analysis]
+    steps:
+      - t32.expect:
+          {variable: "${cpu_load}", max: "${cpu_load_max}", holds: "${run_time}"}
+
+  - id: RES-002
+    title: Every stack keeps its reserve
+    objective: A stack that is too full overwrites other data, and the effect shows somewhere else.
+    methods: [resource-usage]
+    design: [requirements-analysis]
+    for_each: stacks
+    steps:
+      - t32.expect: {variable: "${row.variable}", min: "${row.min_free}", holds: "${run_time}"}

@@ -8,9 +8,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # New tests can need a new framework. So a pull request uses the branch of the platform with the
+      # same name, if there is one. Otherwise, and on main, the default branch counts.
+      - id: platform
+        env:
+          BRANCH: ${{ github.head_ref }}
+          TOKEN: ${{ secrets.PLATFORM_READ_TOKEN || github.token }}
+          URL: github.com/${{ github.repository_owner }}/ecu-smoke-platform
+        run: |
+          if [ -n "$BRANCH" ] && git ls-remote --exit-code "https://x-access-token:$TOKEN@$URL" "refs/heads/$BRANCH"; then
+            echo "ref=refs/heads/$BRANCH" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/ecu-smoke-platform
+          ref: ${{ steps.platform.outputs.ref }}
           # A token that can read the other repository. Not needed if it is public.
           token: ${{ secrets.PLATFORM_READ_TOKEN || github.token }}
           path: .framework
@@ -19,7 +31,23 @@ jobs:
           python-version: "3.14"
       - run: pip install ./.framework/framework
       - run: ecu-smoke spec -t platform | diff - docs/test-specification.md
-      - run: ecu-smoke run -t platform -p projects/demo/project.yaml -b benches/simulation.yaml -o results
+      - name: Every project fits to the layers that it uses
+        run: |
+          for file in projects/*/project.yaml; do
+            echo "::group::$file"
+            ecu-smoke validate -t platform -p "$file" -b benches/simulation.yaml
+            echo "::endgroup::"
+          done
+      # A platform test often has no requirement of its own. The projects name them.
+      - run: ecu-smoke lint -t platform --ignore references
+      - run: ecu-smoke lint -t platform -p projects/demo/project.yaml --ignore owner
+      - name: Every requirement has a test
+        run: |
+          for name in demo demo-oem-a; do
+            ecu-smoke trace -t platform -p projects/$name/project.yaml -b benches/simulation.yaml -o trace-$name.md
+          done
+      - run: ecu-smoke run -t platform -p projects/demo/project.yaml -b benches/simulation.yaml -o results/demo --release
+      - run: ecu-smoke run -t platform -p projects/demo-oem-a/project.yaml -b benches/simulation.yaml -o results/demo-oem-a
       - run: python tools/check_defects.py
       - uses: actions/upload-artifact@v4
         if: always()

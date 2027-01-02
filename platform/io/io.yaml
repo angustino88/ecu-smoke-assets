@@ -1,0 +1,96 @@
+# The pins of the ECU and its internal peripherals. The bench needs a line for each pin: see `devices`
+# in the bench file. Without one, the test is shown as "not set up".
+tests:
+  - id: IO-001
+    title: The software sees a digital input switch on and off
+    level: smoke
+    objective: >-
+      Checks the pin, its pull resistor and the polarity. Both states count, because an input that is
+      stuck always has one of them.
+    methods: [interface]
+    design: [equivalence-classes]
+    for_each: digital_inputs
+    steps:
+      - t32.expect: {variable: "${row.variable}", equals: "${row.normal}", within: "${tolerance}"}
+      - io.set: {line: "${row.line}", active: true}
+      - t32.expect:
+          {variable: "${row.variable}", equals: "${row.active}", within: "${row.debounce} + ${tolerance}"}
+      - io.set: {line: "${row.line}", active: false}
+      - t32.expect:
+          {variable: "${row.variable}", equals: "${row.normal}", within: "${row.debounce} + ${tolerance}"}
+
+  - id: IO-002
+    title: A digital output follows the software
+    level: smoke
+    objective: >-
+      The variable alone proves nothing about the pin. Finds a wrong port configuration, and a driver
+      stage that does not switch.
+    methods: [interface]
+    design: [equivalence-classes]
+    for_each: digital_outputs
+    steps:
+      - io.expect: {line: "${row.line}", equals: "${row.level_normal}", within: "${tolerance}"}
+      - t32.write: {variable: "${row.override}", value: "${row.value}"}
+      - io.expect: {line: "${row.line}", equals: "${row.level}", within: "${tolerance}"}
+
+  - id: IO-003
+    title: The ADC measures an analog input correctly over its whole range
+    objective: >-
+      Two voltages are the least, because offset and factor are two different errors. Finds a wrong
+      reference voltage, and a divider with the wrong resistors.
+    methods: [interface]
+    design: [boundary-values]
+    for_each: analog_inputs
+    steps:
+      - each:
+          of: "${row.values}"
+          title: "${item.value} at ${row.line}"
+          steps:
+            - io.set: {line: "${row.line}", value: "${item.value}"}
+            - t32.expect:
+                {variable: "${row.variable}", equals: "${item.expected}",
+                 tolerance: "${row.tolerance}", within: "${row.filter} + ${tolerance}"}
+
+  - id: IO-004
+    title: A PWM output has the correct frequency and duty cycle
+    objective: Finds a wrong clock or divider of the timer, and a duty cycle that is upside down.
+    methods: [interface]
+    design: [equivalence-classes]
+    for_each: pwm_outputs
+    steps:
+      - each:
+          of: "${row.values}"
+          title: "${row.override} = ${item.value}"
+          steps:
+            - t32.write: {variable: "${row.override}", value: "${item.value}"}
+            - io.pwm_expect:
+                {line: "${row.line}", frequency: "${row.frequency}", duty: "${item.duty}",
+                 within: "${tolerance}"}
+
+  - id: IO-005
+    title: The ECU measures the frequency of an input correctly
+    objective: The input capture of the timer is checked from the slowest to the fastest signal.
+    methods: [interface]
+    design: [boundary-values]
+    for_each: frequency_inputs
+    steps:
+      - each:
+          of: "${row.values}"
+          title: "${item.frequency} Hz at ${row.line}"
+          steps:
+            - io.pwm: {line: "${row.line}", frequency: "${item.frequency}"}
+            - t32.expect:
+                {variable: "${row.variable}", equals: "${item.expected}",
+                 tolerance: "${row.tolerance}", within: "${row.filter} + ${tolerance}"}
+
+  - id: IO-006
+    title: The driver of a peripheral reports no error
+    level: smoke
+    objective: >-
+      Errors on SPI, I2C, LIN or in the ADC are often repaired by a second try, so nobody sees them
+      from outside. The error counter of the driver shows them.
+    methods: [interface, resource-usage]
+    design: [error-guessing]
+    for_each: peripherals
+    steps:
+      - t32.expect: {variable: "${row.errors}", max: "${row.max}", holds: "${run_time}"}

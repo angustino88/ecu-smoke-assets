@@ -3,9 +3,10 @@ tests:
     title: A sent message is on the bus with the correct cycle time and length
     level: smoke
     objective: Other ECUs detect a timeout when a message comes too late.
+    methods: [interface]
+    design: [requirements-analysis]
     references: ["AUTOSAR COM: ComTxModeTimePeriod"]
     for_each: messages_sent
-    data: {messages_sent: Taken from the CAN database, cycle_tolerance: "Allowed difference, 0.1 is 10 %"}
     steps:
       - can.cycle:
           {bus: "${row.bus}", message: "${row.message}", cycle: "${row.cycle}",
@@ -15,8 +16,9 @@ tests:
     title: A received signal reaches its software variable with the correct value
     level: smoke
     objective: Checks scaling, byte order and the mapping from signal to variable.
+    methods: [interface]
+    design: [equivalence-classes]
     for_each: signals_received
-    data: {signals_received: "message, signal, value, variable, expected"}
     steps:
       - can.signal: {message: "${row.message}", signal: "${row.signal}", value: "${row.value}"}
       - t32.expect:
@@ -27,8 +29,9 @@ tests:
     title: A software value appears in the sent signal
     level: smoke
     objective: Checks the way from the software to the bus.
+    methods: [interface]
+    design: [equivalence-classes]
     for_each: signals_sent
-    data: {signals_sent: "override, value, message, signal, expected"}
     steps:
       - t32.write: {variable: "${row.override}", value: "${row.value}"}
       - can.expect:
@@ -39,18 +42,20 @@ tests:
     title: Counter and checksum of a sent message are correct
     level: smoke
     objective: A receiver rejects a protected message with an error in one of them.
+    methods: [interface]
+    design: [requirements-analysis]
     references: ["AUTOSAR E2E protocol"]
     for_each: protected_sent
-    data: {protected_sent: Taken from the CAN database and `protection` of the project}
     steps:
       - can.protection: {bus: "${row.bus}", message: "${row.message}", frames: 40}
 
   - id: COM-005
     title: A missing message is detected after its timeout, and the substitute value is used
     objective: The software must not go on with an old value.
+    methods: [fault-injection]
+    design: [requirements-analysis]
     references: ["AUTOSAR COM: ComTimeout, ComRxDataTimeoutAction"]
     for_each: signals_received
-    data: {signals_received: "also timeout, substitute"}
     steps:
       - can.signal: {message: "${row.message}", signal: "${row.signal}", value: "${row.value}"}
       - t32.expect:
@@ -67,8 +72,9 @@ tests:
   - id: COM-006
     title: Reception recovers when the message returns
     objective: A short interruption must not need a restart.
+    methods: [fault-injection]
+    design: [operational-use-cases]
     for_each: signals_received
-    data: {signals_received: "also timeout, substitute"}
     steps:
       - can.signal: {message: "${row.message}", signal: "${row.signal}", value: "${row.value}"}
       - can.message: {message: "${row.message}", action: stop}
@@ -83,9 +89,10 @@ tests:
   - id: COM-007
     title: A message with a wrong counter, checksum or length is rejected
     objective: A wrong message counts as missing, so the substitute value must follow.
+    methods: [fault-injection]
+    design: [equivalence-classes]
     references: ["AUTOSAR E2E protocol", "AUTOSAR COM: ComTimeout"]
     for_each: protected_received
-    data: {protected_received: "message, signal, value, variable, expected, timeout, substitute"}
     steps:
       - can.signal: {message: "${row.message}", signal: "${row.signal}", value: "${row.value}"}
       - use: {block: com.reject, error: checksum}
@@ -95,13 +102,10 @@ tests:
   - id: COM-008
     title: After bus-off, the ECU sends again after the short waiting time, then after the long one
     objective: One ECU with a fault must not block the bus, and it must come back by itself.
+    methods: [fault-injection]
+    design: [requirements-analysis]
     precondition: The relay for the short circuit is approved for this bench.
     references: ["AUTOSAR CanSM: CanSMBorTimeL1, CanSMBorTimeL2, CanSMBorCounterL1ToL2"]
-    data:
-      short_line: Relay between CAN high and CAN low
-      bus_off_short: First waiting time
-      bus_off_long: Waiting time after several tries
-      bus_off_until_long: How long the short circuit must last until the long time is used
     steps:
       - io.set: {line: "${short_line}", active: true}
       - can.silent: {within: 50ms, holds: "${bus_off_short}"}
@@ -117,12 +121,9 @@ tests:
   - id: COM-009
     title: The ECU goes to sleep and wakes up by bus and by wake-up line
     objective: An ECU that stays awake empties the battery.
+    methods: [requirements]
+    design: [operational-use-cases]
     references: ["AUTOSAR CanNm: CanNmTimeoutTime, CanNmWaitBusSleepTime"]
-    data:
-      sleep_time: Time from the last network message until sleep
-      sleep_current_max: A
-      wake_time: Time until the first message
-      wake_line: Line of the bench. Without one, copy this test and leave out the last steps
     steps:
       - can.restbus: stop
       - can.silent: {within: "${sleep_time} + ${tolerance}", holds: 500ms}
@@ -139,9 +140,10 @@ tests:
   - id: COM-010
     title: A signal with its "invalid" value is replaced or reported
     objective: The sender says that it has no valid value, so the software must not use it.
+    methods: [interface]
+    design: [equivalence-classes]
     references: ["AUTOSAR COM: ComSignalDataInvalidValue, ComDataInvalidAction"]
     for_each: signals_received
-    data: {signals_received: "also invalid_raw, invalid_result"}
     steps:
       - can.signal: {message: "${row.message}", signal: "${row.signal}", value: "${row.value}"}
       - t32.expect:
@@ -156,9 +158,10 @@ tests:
   - id: COM-011
     title: After start, a late message causes no timeout before the first timeout has passed
     objective: Other ECUs can need longer to start.
+    methods: [fault-injection]
+    design: [boundary-values]
     references: ["AUTOSAR COM: ComFirstTimeout"]
     for_each: signals_received
-    data: {signals_received: "also first_timeout, timeout_dtc"}
     steps:
       - uds.clear_dtc:
       - power.off:
@@ -175,13 +178,76 @@ tests:
     objective: >-
       A gateway that mixes up two messages, or loses many of them, must not go unnoticed. The checksum
       alone does not show it.
+    methods: [fault-injection]
+    design: [equivalence-classes, error-guessing]
     references: ["AUTOSAR E2E protocol: masquerading, incorrect addressing, loss of information"]
     for_each: protected_received
-    data: {protected_received: "message, signal, value, variable, expected, timeout, substitute"}
     steps:
       - can.signal: {message: "${row.message}", signal: "${row.signal}", value: "${row.value}"}
       - use: {block: com.reject, error: data_id}
       - use: {block: com.reject, error: counter_jump}
+
+  - id: COM-013
+    title: The bus load stays within its limit
+    objective: A bus that is too busy delays every message with a low priority.
+    methods: [resource-usage]
+    design: [requirements-analysis]
+    steps:
+      - can.load: {max: "${bus_load_max}", time: 2s}
+
+  - id: COM-014
+    title: The ECU sends no message that the database does not know
+    level: smoke
+    objective: Finds messages of a debug build, and a database that is older than the software.
+    methods: [interface]
+    design: [error-guessing]
+    steps:
+      - can.unknown: {time: 2s, allowed: "${allowed_ids}"}
+
+  - id: COM-015
+    title: A received signal is correct over its whole range
+    objective: >-
+      One value alone does not prove factor, offset and size of the variable. A variable that is too
+      small shows only at high values.
+    methods: [interface]
+    design: [boundary-values]
+    for_each: signals_received
+    steps:
+      - each:
+          of: "${row.values}"
+          title: "${row.signal} = ${item.value}"
+          steps:
+            - can.signal: {message: "${row.message}", signal: "${row.signal}", value: "${item.value}"}
+            - t32.expect:
+                {variable: "${row.variable}", equals: "${item.expected}", tolerance: 0.01,
+                 within: "${tolerance}"}
+
+  - id: COM-016
+    title: A sent signal is correct for each value of the software
+    objective: Finds two states that are mixed up, and a signal that is too short for its variable.
+    methods: [interface]
+    design: [equivalence-classes]
+    for_each: signals_sent
+    steps:
+      - each:
+          of: "${row.values}"
+          title: "${row.override} = ${item.value}"
+          steps:
+            - t32.write: {variable: "${row.override}", value: "${item.value}"}
+            - can.expect:
+                {message: "${row.message}", signal: "${row.signal}", equals: "${item.expected}",
+                 tolerance: 0.01, within: "${tolerance}"}
+
+  - id: COM-017
+    title: The bus has no error frames
+    level: smoke
+    objective: >-
+      CAN repeats a broken frame, so the signals look right and only the load goes up. Finds a wrong
+      bit rate or sample point, and a bad cable or resistor of the bench.
+    methods: [interface]
+    design: [error-guessing]
+    steps:
+      - can.errors: {time: "${run_time}"}
 
 blocks:
   com.reject:

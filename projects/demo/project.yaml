@@ -1,7 +1,7 @@
-# Project data of the simulated ECU. Copy projects/template for a real one.
+# Project data of the simulated ECU. `ecu-smoke new project` writes the start of a new one.
 project: demo
 title: Demo body controller
-platform_tests: 1.1.0
+platform_tests: ">=1.4,<2"
 build: {sw_version: 1.4.2}
 
 buses:
@@ -33,8 +33,10 @@ values:
   reset_counter: Reset_Counter
   run_time: 1s
   power_cycles: 3
+  drop_time: 1s
   # COM
   cycle_tolerance: 0.1
+  bus_load_max: 15
   short_line: CANH_CANL_SHORT
   bus_off_short: 50ms
   bus_off_long: 300ms
@@ -59,8 +61,21 @@ values:
     dtc: 0x9B0111
     debounce: 100ms
     inject: [{t32.write: {variable: Test_Lamp_Left, value: 0}}]
+  # RES
+  cpu_load: Cpu_Load
+  cpu_load_max: 80
 
 lists:
+  supply_voltages:
+    - {name: Lowest, voltage: 8.5}
+    - {name: Highest, voltage: 16}
+  # Made up for the demo. Take the points from the supply specification of your vehicle.
+  supply_profiles:
+    - name: Engine start
+      points: [[0s, 13.5], [50ms, 7], [150ms, 7], [250ms, 9.5], [1s, 9.5], [1.3s, 13.5]]
+  stacks:
+    - {name: Main task, variable: Stack_Free, min_free: 256}
+
   messages_sent: {from_bus: body, direction: sent}
   protected_sent: {from_bus: body, direction: sent, protected: true}
 
@@ -77,6 +92,12 @@ lists:
       invalid_raw: 0xFFFF
       invalid_result: 0
       timeout_dtc: 0xC10000
+      values:
+        # Not 0 first: the variable starts with it, so this would be right without any message
+        - {value: 1, expected: 1}
+        - {value: 300, expected: 300}
+        - {value: 655.34, expected: 655.34}     # 655.35 is the raw value 0xFFFF, so "invalid"
+        - {value: 0, expected: 0}
     - name: LockReq
       message: BodyCmd
       signal: LockReq
@@ -85,6 +106,7 @@ lists:
       expected: 2
       timeout: 250ms
       substitute: 0
+      values: [{value: 1, expected: 1}, {value: 3, expected: 3}, {value: 0, expected: 0}]
 
   signals_sent:
     - name: DoorState
@@ -93,6 +115,7 @@ lists:
       message: BodyStatus
       signal: DoorState
       expected: 3
+      values: [{value: 0, expected: 0}, {value: 1, expected: 1}, {value: 2, expected: 2}, {value: 7, expected: 7}]
 
   protected_received:
     - name: VehicleSpeed
@@ -116,6 +139,7 @@ lists:
       age: 2
       conditions_off: [{power.set: {rail: KL30, voltage: 8}}]
       conditions_on: [{power.set: {rail: KL30, voltage: 13.5}}]
+      state: {variable: Fault_Motor_Current, active: 1, normal: 0}
       reaction: {variable: Motor_Off, active: 1, normal: 0}
       freeze_frame:
         - {did: 0x0101, length: 2, equals: 00 19}
@@ -128,6 +152,15 @@ lists:
       confirm: 1
       heal: 2
       age: 2
+    - name: SpeedTooHigh          # the cause is a signal of the bus
+      dtc: 0x9C0129
+      inject: [{can.signal: {message: VehicleSpeed, signal: Speed, value: 320}}]
+      remove: [{can.signal: {message: VehicleSpeed, signal: Speed, value: 50}}]
+      debounce: 200ms
+      confirm: 1
+      heal: 3
+      age: 3
+      state: {variable: Fault_Speed_High, active: 1, normal: 0}
     - name: SpeedMessageMissing
       dtc: 0xC10000
       # Without the wait, the message can stop before its first reception. Then the longer first
@@ -136,6 +169,8 @@ lists:
       remove: [{can.message: {message: VehicleSpeed, action: start}}]
       debounce: 250ms       # 200 ms timeout and 50 ms debouncing
       confirm: 1
+      heal: 3
+      age: 3
 
   displacement:
     - name: MotorReplacesLamp
@@ -168,7 +203,108 @@ lists:
   outputs:
     - {name: Low beam, did: 0x0301, data_on: "01", variable: Low_Beam, value_on: 1, value_normal: 0}
 
+  # The pins of the ECU. The lines are in the bench file.
+  digital_inputs:
+    - {name: Door switch, line: DOOR_SWITCH, variable: Door_Switch, active: 1, normal: 0}
+  digital_outputs:
+    - {name: Low beam, override: Low_Beam, value: 1, line: LOW_BEAM, level: 1, level_normal: 0}
+  analog_inputs:
+    - name: Temperature
+      line: TEMPERATURE
+      variable: Temperature_Raw
+      tolerance: 25             # mV
+      values: [{value: 0.2, expected: 200}, {value: 2.5, expected: 2500}, {value: 4.8, expected: 4800}]
+  pwm_outputs:
+    - name: Fan
+      override: Fan_Duty
+      line: FAN
+      frequency: 200
+      values: [{value: 10, duty: 10}, {value: 90, duty: 90}]
+  frequency_inputs:
+    - name: Wheel speed
+      line: WHEEL
+      variable: Wheel_Frequency
+      tolerance: 5
+      values: [{frequency: 10, expected: 10}, {frequency: 500, expected: 500}, {frequency: 5000, expected: 5000}]
+  peripherals:
+    - {name: SPI of the lamp driver, errors: Spi_Errors}
+    - {name: ADC, errors: Adc_Errors}
+
 writable:
-  variables: [Test_*, Door_State]
+  variables: [Test_*, Door_State, Low_Beam, Fan_Duty]
   identifiers: [0x0110, 0x0301]
   routines: [0x0203]
+
+# A test that this ECU cannot have is switched off with a reason. So "not set up" always means that
+# somebody still has to fill in data, and the release criteria below do not accept it.
+skip:
+  "COM-010[LockReq]": This signal has no value that means invalid
+  "COM-011[LockReq]": The ECU sets no DTC when this message is missing
+  "FM-006[LeftLampOpen]": The ECU keeps no freeze frame for this fault
+  "FM-006[SpeedTooHigh]": The ECU keeps no freeze frame for this fault
+  "FM-006[SpeedMessageMissing]": The ECU keeps no freeze frame for this fault
+  "FM-007[LeftLampOpen]": The software does not react to this fault, it only stores the DTC
+  "FM-007[SpeedTooHigh]": The software does not react to this fault, it only stores the DTC
+  "FM-007[SpeedMessageMissing]": The substitute value is the reaction, and COM-005 checks it
+  "FM-008[LeftLampOpen]": This monitor always runs
+  "FM-008[SpeedTooHigh]": This monitor always runs
+  "FM-008[SpeedMessageMissing]": This monitor always runs
+  "FM-013[LeftLampOpen]": This monitor always runs, so its bit is never there for long enough
+  "FM-013[SpeedTooHigh]": This monitor always runs, so its bit is never there for long enough
+  "FM-013[SpeedMessageMissing]": This monitor always runs, so its bit is never there for long enough
+  "FM-014[LeftLampOpen]": The software has no variable with the state of this monitor
+  "FM-014[SpeedMessageMissing]": The software has no variable with the state of this monitor
+
+# Invented requirements with invented ASILs, as an example. In a real project, the file is an export
+# from codebeamer or DOORS. `ecu-smoke trace` shows which requirement has no test.
+requirements:
+  software: {file: requirements/software.csv, ids: DEMO-SWR-*}
+references:
+  BASE-001: [DEMO-SWR-001]
+  BASE-002: [DEMO-SWR-002]
+  BASE-003: [DEMO-SWR-003]
+  BASE-004: [DEMO-SWR-004]
+  BASE-005: [DEMO-SWR-001, DEMO-SWR-004]
+  BASE-006: [DEMO-SWR-005]
+  BASE-007: [DEMO-SWR-005]
+  BASE-008: [DEMO-SWR-005]
+  COM-001: [DEMO-SWR-010]
+  COM-002: [DEMO-SWR-011]
+  COM-003: [DEMO-SWR-012]
+  COM-004: [DEMO-SWR-013]
+  COM-005: [DEMO-SWR-014]
+  COM-006: [DEMO-SWR-014]
+  COM-007: [DEMO-SWR-013]
+  COM-008: [DEMO-SWR-015]
+  COM-009: [DEMO-SWR-016]
+  COM-012: [DEMO-SWR-013]
+  COM-013: [DEMO-SWR-017]
+  COM-014: [DEMO-SWR-017]
+  COM-015: [DEMO-SWR-011]
+  COM-016: [DEMO-SWR-012]
+  COM-017: [DEMO-SWR-018]
+  IO-001: [DEMO-SWR-050]
+  IO-002: [DEMO-SWR-051]
+  IO-003: [DEMO-SWR-050]
+  IO-004: [DEMO-SWR-051]
+  IO-005: [DEMO-SWR-050]
+  IO-006: [DEMO-SWR-052]
+  FM-002: [DEMO-SWR-020]
+  FM-003: [DEMO-SWR-020]
+  FM-005: [DEMO-SWR-021]
+  "FM-006[LockMotorOvercurrent]": [DEMO-SWR-021]
+  "FM-007[LockMotorOvercurrent]": [DEMO-SWR-022]
+  FM-014: [DEMO-SWR-020]
+  DIAG-001: [DEMO-SWR-030]
+  DIAG-007: [DEMO-SWR-031]
+  DIAG-009: [DEMO-SWR-031]
+  DIAG-014: [DEMO-SWR-030]
+  DIAG-017: [DEMO-SWR-031]
+  RES-001: [DEMO-SWR-040]
+  RES-002: [DEMO-SWR-040]
+
+# What a run has to show before a release. `ecu-smoke run --release` ends with 1 if something is open.
+release:
+  level: full
+  requirements: true
+  simulation: true          # only here, because this ECU exists only as a simulation
